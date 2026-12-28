@@ -1,6 +1,6 @@
 #include <iostream>
 
-#include <SDL2/SDL.h>
+#include "SDL2/SDL.h"
 
 #include "system/launch.h"
 #include "time/framerate.h"

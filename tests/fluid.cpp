@@ -5,7 +5,7 @@
 #include <limits>
 #include <vector>
 
-#include <SDL2/SDL.h>
+#include "SDL2/SDL.h"
 
 #include "graphics/texture.h"
 #include "math/epsilon.h"
@@ -291,7 +291,7 @@ public:
     void RenderPressure(const impl::texture::Texture& texture) const
     {
         double min_p = std::numeric_limits<double>::max();
-        double max_p = std::numeric_limits<double>::min();
+        double max_p = -std::numeric_limits<double>::max();
         for (const auto& row : p_) {
             double tmp_min = *std::min_element(row.begin(), row.end());
             double tmp_max = *std::max_element(row.begin(), row.end());
@@ -475,7 +475,7 @@ void main_routine(SDL_Window* window, SDL_Renderer* renderer)
         fluid.RenderPressure(p_texture);
         fluid.RenderSmoke(m_texture);
         fluid.RenderVelocity(v_texture);
-        //p_texture.Render(main_texture, fluid_rect, 0.0, 0.0);
+        p_texture.Render(main_texture, fluid_rect, 0.0, 0.0);
         m_texture.Render(main_texture, fluid_rect, 0.0, 0.0);
         //v_texture.Render(main_texture, fluid_rect, 0.0, 0.0);
 
