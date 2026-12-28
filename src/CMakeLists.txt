@@ -5,6 +5,9 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${PROJECT_SOURCE_DIR})
 add_executable(civilarium
     main.cpp
 
+    field/cell.cpp
+    field/field.cpp
+
     graphics/texture.cpp
 
     math/epsilon.cpp
