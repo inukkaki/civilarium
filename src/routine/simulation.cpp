@@ -37,7 +37,12 @@ void Simulate(SDL_Window* window, SDL_Renderer* renderer)
     // DEBUG
 
     // Field
-    impl::field::Field field(4, 4, 2);
+    int fs = 4;   // Field scale
+    int fbw = 4;  // Field base width
+    int fbh = 2;  // Field base height
+    int fw = fs*fbw;
+    int fh = fs*fbh;
+    impl::field::Field field(fs, fbw, fbh);
 
     // Texture
     impl::texture::Texture texture_main(renderer);
@@ -46,22 +51,24 @@ void Simulate(SDL_Window* window, SDL_Renderer* renderer)
     impl::texture::RenderRect rr_main(
         0, 0, impl::config::kWindowWidth, impl::config::kWindowHeight);
 
-    int texf_w = 33;
-    int texf_h = 16;
+    int texf_w = 2*fw + 1;
+    int texf_h = 2*fh;
     impl::texture::Texture texture_f(renderer);
     texture_f.CreateTexture(texf_w, texf_h);
     impl::texture::RenderRect rr_f(0, 0, texf_w, texf_h);
 
-    auto cell2color = [field](const impl::cell::Cell& cell)
-        -> std::tuple<uint8_t, uint8_t, uint8_t, uint8_t>
-    {
-        return field.CalcCellByRowCol(cell);
-    };
-    field.Render(texture_f, cell2color);
-
     // Interfaces
     impl::kbd::Keyboard kbd;
     impl::mouse::Mouse mouse;
+
+    int row = 0;
+    int col = 0;
+
+    auto cell2color = [&field](const impl::cell::Cell& cell)
+        -> std::tuple<uint8_t, uint8_t, uint8_t, uint8_t>
+    {
+        return field.CalcCellColorByRowCol(cell);
+    };
 
     // Frame rate
     impl::framerate::FrameRateAdjuster fra(impl::config::GetFrameRate());
@@ -76,6 +83,17 @@ void Simulate(SDL_Window* window, SDL_Renderer* renderer)
 
         // Clear the main texture
         texture_main.Clear(0x1f, 0x3f, 0x6f, 0xff);
+
+        // DEBUG
+        if (kbd.Presses(impl::kbd::KeyCode::kW)) { --row; }
+        if (kbd.Presses(impl::kbd::KeyCode::kA)) { --col; }
+        if (kbd.Presses(impl::kbd::KeyCode::kD)) { ++col; }
+        if (kbd.Presses(impl::kbd::KeyCode::kS)) { ++row; }
+        row = (fh + (row % fh)) % fh;
+        col = (fw + (col % fw)) % fw;
+
+        //field.Render(texture_f, cell2color);
+        field.RenderCellInfo(texture_f, row, col);
 
         // Render
         texture_f.Render(texture_main, rr_f, 10.0, 5.0);

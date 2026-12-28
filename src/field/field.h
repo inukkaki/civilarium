@@ -26,7 +26,11 @@ public:
         InitCells();
     }
 
+    impl::cell::Cell& GetCell(int row, int col);
+    const impl::cell::Cell& GetCell(int row, int col) const;
+
     void InitCells();
+    void SetNeighborhoodOfCells();
 
     void Render(
         const impl::texture::Texture& target,
@@ -34,9 +38,11 @@ public:
             std::tuple<uint8_t, uint8_t, uint8_t, uint8_t>(
                 const impl::cell::Cell&)>&
             cell2rgba) const;
+    void RenderCellInfo(
+        const impl::texture::Texture& target, int row, int col) const;
 
     std::tuple<uint8_t, uint8_t, uint8_t, uint8_t>
-        CalcCellByRowCol(const impl::cell::Cell& cell) const;
+        CalcCellColorByRowCol(const impl::cell::Cell& cell) const;
 
 private:
     int scale_;

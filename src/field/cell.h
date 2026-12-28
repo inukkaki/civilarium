@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <functional>
 #include <tuple>
+#include <vector>
 
 #include "graphics/texture.h"
 
@@ -15,22 +16,19 @@ namespace texture = civilarium::graphics::texture;
 
 }  // namespace impl
 
-class Cell {
-public:
-    Cell(int row, int col) : row_(row), col_(col) {}
+struct Cell {
+    int row;
+    int col;
 
-    int row() const { return row_; }
-    int col() const { return col_; }
+    std::vector<std::reference_wrapper<Cell>> neighborhood;
+
+    Cell(int row, int col) : row(row), col(col) {}
 
     void Render(
         const impl::texture::Texture& target,
         const std::function<
             std::tuple<uint8_t, uint8_t, uint8_t, uint8_t>(const Cell&)>&
             cell2rgba) const;
-
-private:
-    int row_;
-    int col_;
 };
 
 }  // namespace civilarium::field::cell
