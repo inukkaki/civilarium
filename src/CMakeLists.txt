@@ -11,6 +11,7 @@ add_executable(civilarium
     graphics/texture.cpp
 
     interface/keyboard.cpp
+    interface/mouse.cpp
 
     math/epsilon.cpp
     math/vector.cpp

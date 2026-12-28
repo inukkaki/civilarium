@@ -9,6 +9,7 @@
 
 #include "graphics/texture.h"
 #include "interface/keyboard.h"
+#include "interface/mouse.h"
 #include "math/epsilon.h"
 #include "math/vector.h"
 #include "routine/event.h"
@@ -24,6 +25,7 @@ namespace impl {
 
 namespace texture = civilarium::graphics::texture;
 namespace kbd = civilarium::interface::keyboard;
+namespace mouse = civilarium::interface::mouse;
 namespace epsilon = civilarium::math::epsilon;
 namespace vector = civilarium::math::vector;
 namespace event = civilarium::routine::event;
@@ -452,6 +454,7 @@ void main_routine(SDL_Window* window, SDL_Renderer* renderer)
 
     // Interface
     impl::kbd::Keyboard kbd;
+    impl::mouse::Mouse mouse;
 
     // Frame rate
     int frame_rate = kFrameRate;  // t -1
@@ -465,7 +468,7 @@ void main_routine(SDL_Window* window, SDL_Renderer* renderer)
     bool quits = false;
     while (!quits) {
         // Handle events
-        quits = impl::event::HandleEvents(kbd);
+        quits = impl::event::HandleEvents(kbd, mouse);
 
         // Clear the main texture
         SDL_SetRenderDrawColor(renderer, 0x00, 0x00, 0x00, 0xff);
