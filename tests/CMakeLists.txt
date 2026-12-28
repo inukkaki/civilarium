@@ -7,6 +7,8 @@ add_executable(test-fluid
 
     ../src/graphics/texture.cpp
 
+    ../src/interface/keyboard.cpp
+
     ../src/math/epsilon.cpp
     ../src/math/vector.cpp
 
@@ -35,6 +37,8 @@ add_executable(test-fluid2
     fluid2.cpp
 
     ../src/graphics/texture.cpp
+
+    ../src/interface/keyboard.cpp
 
     ../src/math/epsilon.cpp
     ../src/math/vector.cpp

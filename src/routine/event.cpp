@@ -2,9 +2,17 @@
 
 #include "SDL2/SDL.h"
 
+#include "interface/keyboard.h"
+
 namespace civilarium::routine::event {
 
-bool HandleEvents()
+namespace impl {
+
+namespace kbd = civilarium::interface::keyboard;
+
+}  // namespace impl
+
+bool HandleEvents(impl::kbd::Keyboard& kbd)
 {
     bool quits = false;
     SDL_Event event;
@@ -12,6 +20,12 @@ bool HandleEvents()
         switch (event.type) {
         case SDL_QUIT:
             quits = true;
+            break;
+        case SDL_KEYDOWN:
+            kbd.HandleKeyDown(event.key.keysym.sym);
+            break;
+        case SDL_KEYUP:
+            kbd.HandleKeyUp(event.key.keysym.sym);
             break;
         default:
             break;
