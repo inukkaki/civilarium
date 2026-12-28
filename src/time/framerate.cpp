@@ -57,7 +57,7 @@ bool FrameRateMeasurer::MeasureFrameRate(double& measured_frame_rate)
     uint64_t elapsed_time = timer_.GetElapsedTime();
     if (elapsed_time > kMeasuringPeriod) {
         measures = true;
-        measured_frame_rate = 1000*elapsed_frames_/elapsed_time;
+        measured_frame_rate = 1000.0*elapsed_frames_/elapsed_time;
         elapsed_frames_ = 0;
         timer_.Set();
     }

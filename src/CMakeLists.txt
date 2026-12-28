@@ -11,6 +11,7 @@ add_executable(civilarium
     math/vector.cpp
 
     routine/event.cpp
+    routine/simulation.cpp
 
     system/assert.cpp
     system/launch.cpp
