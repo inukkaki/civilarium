@@ -14,6 +14,7 @@ add_executable(civilarium
     routine/simulation.cpp
 
     system/assert.cpp
+    system/config.cpp
     system/launch.cpp
     system/modal.cpp
     system/winfunc.cpp

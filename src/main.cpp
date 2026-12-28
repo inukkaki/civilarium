@@ -3,6 +3,7 @@
 #include "SDL2/SDL.h"
 
 #include "routine/simulation.h"
+#include "system/config.h"
 #include "system/launch.h"
 
 #if (defined(__WIN32) || defined(__WIN64))
@@ -12,6 +13,7 @@
 namespace impl {
 
 namespace simulation = civilarium::routine::simulation;
+namespace config = civilarium::system::config;
 namespace launch = civilarium::system::launch;
 
 }  // namespace impl
@@ -28,7 +30,9 @@ int main(int argc, char* argv[])
     SDL_Renderer* renderer = nullptr;
 
     bool initializes_gui = impl::launch::InitGui(
-        window, renderer, 640, 480, "Civilarium", 2.0f);
+        window, renderer, impl::config::kWindowWidth,
+        impl::config::kWindowHeight, impl::config::kTitle,
+        impl::config::GetWindowScale());
 
     // Main routine
     if (initializes_gui) {
