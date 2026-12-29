@@ -10,7 +10,7 @@ add_executable(test-fluid
     ../src/interface/keyboard.cpp
     ../src/interface/mouse.cpp
 
-    ../src/math/epsilon.cpp
+    ../src/math/arithmetic.cpp
     ../src/math/vector.cpp
 
     ../src/routine/event.cpp
@@ -42,7 +42,7 @@ add_executable(test-fluid2
     ../src/interface/keyboard.cpp
     ../src/interface/mouse.cpp
 
-    ../src/math/epsilon.cpp
+    ../src/math/arithmetic.cpp
     ../src/math/vector.cpp
 
     ../src/routine/event.cpp

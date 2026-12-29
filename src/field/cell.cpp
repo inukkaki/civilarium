@@ -1,18 +1,56 @@
 #include "field/cell.h"
 
+#include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include <functional>
 #include <tuple>
+#include <utility>
 
 #include "graphics/texture.h"
+#include "math/vector.h"
 
 namespace civilarium::field::cell {
 
 namespace impl {
 
 namespace texture = civilarium::graphics::texture;
+namespace vector = civilarium::math::vector;
 
 }  // namespace impl
+
+double CalcWorldPositionX(int row, int col)
+{
+    return col + (row % 2)/2.0;  // cell
+}
+
+double CalcWorldPositionY(int row)
+{
+    return std::sqrt(3.0)/2*row;  // cell
+}
+
+impl::vector::Vector2D CalcWorldPosition(int row, int col)
+{
+    return impl::vector::Vector2D(
+        CalcWorldPositionX(row, col), CalcWorldPositionY(row));  // cell
+}
+
+int CalcCellRow(double y)
+{
+    return static_cast<int>(2/std::sqrt(3.0)*y);
+}
+
+int CalcCellCol(double x, int row)
+{
+    return static_cast<int>(x - (row % 2)/2.0);
+}
+
+std::pair<int, int> CalcCellRowCol(double x, double y)
+{
+    int row = CalcCellRow(y);
+    int col = CalcCellCol(x, row);
+    return { row, col };
+}
 
 void Cell::Render(
     const impl::texture::Texture& target,
@@ -25,6 +63,22 @@ void Cell::Render(
     const auto [r, g, b, a] = cell2rgba(*this);
     target.SetDrawColor(r, g, b, a);
     target.FillRect(x, y, 2.0, 2.0);
+}
+
+double CalcDistance(
+    const impl::vector::Vector2D& v1, const impl::vector::Vector2D& v2,
+    double world_width)
+{
+    double dx = std::abs(v2.x - v1.x);
+    dx = std::min(dx, world_width - dx);
+    double dy = v2.y - v1.y;
+    return std::sqrt(dx*dx + dy*dy);  // cell
+}
+
+double CalcCellDistance(
+    const Cell& cell_1, const Cell& cell_2, double world_width)
+{
+    return CalcDistance(cell_1.r, cell_2.r, world_width);  // cell
 }
 
 }  // namespace civilarium::field::cell

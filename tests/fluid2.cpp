@@ -12,7 +12,7 @@
 #include "graphics/texture.h"
 #include "interface/keyboard.h"
 #include "interface/mouse.h"
-#include "math/epsilon.h"
+#include "math/arithmetic.h"
 #include "math/vector.h"
 #include "routine/event.h"
 #include "system/assert.h"
@@ -28,7 +28,7 @@ namespace impl {
 namespace texture = civilarium::graphics::texture;
 namespace kbd = civilarium::interface::keyboard;
 namespace mouse = civilarium::interface::mouse;
-namespace epsilon = civilarium::math::epsilon;
+namespace arithmetic = civilarium::math::arithmetic;
 namespace vector = civilarium::math::vector;
 namespace event = civilarium::routine::event;
 namespace launch = civilarium::system::launch;
@@ -59,7 +59,7 @@ void CalcColorMap(
     INUK_ASSERT(v_max >= v_min);
     double width = v_max - v_min;
     double n = 0.5;
-    if (!impl::epsilon::EqualsZero(width)) {
+    if (!impl::arithmetic::EqualsZero(width)) {
         n = (std::clamp(v, v_min, v_max) - v_min)/width;
     }
     int level = static_cast<int>(4*n);
@@ -140,7 +140,7 @@ public:
 
     void AdjustVelocityBasedOnDivergence(int i, int j, double coeff_p)
     {
-        if (impl::epsilon::EqualsZero(s_[i][j])) {
+        if (impl::arithmetic::EqualsZero(s_[i][j])) {
             return;
         }
 
@@ -149,7 +149,7 @@ public:
         double sx1 = s_[i][j + 1];
         double sy1 = s_[i + 1][j];
         double s = sy0 + sx0 + sx1 + sy1;
-        if (impl::epsilon::EqualsZero(s)) {
+        if (impl::arithmetic::EqualsZero(s)) {
             return;
         }
 
@@ -222,8 +222,8 @@ public:
     {
         INUK_ASSERT((0 <= i) && (i <= h_ - 1));
         INUK_ASSERT((1 <= j) && (j <= w_ - 1));
-        if (!impl::epsilon::EqualsZero(s_[i][j])
-                && !impl::epsilon::EqualsZero(s_[i][j - 1])) {
+        if (!impl::arithmetic::EqualsZero(s_[i][j])
+                && !impl::arithmetic::EqualsZero(s_[i][j - 1])) {
             double x = j*l_;
             double y = i*l_ + l2;
             double vv = vv_[i][j];
@@ -248,8 +248,8 @@ public:
     {
         INUK_ASSERT((1 <= i) && (i <= h_ - 1));
         INUK_ASSERT((0 <= j) && (j <= w_ - 1));
-        if (!impl::epsilon::EqualsZero(s_[i][j])
-                && !impl::epsilon::EqualsZero(s_[i - 1][j])) {
+        if (!impl::arithmetic::EqualsZero(s_[i][j])
+                && !impl::arithmetic::EqualsZero(s_[i - 1][j])) {
             double x = j*l_ + l2;
             double y = i*l_;
             double vv = AverageVv(i, j);

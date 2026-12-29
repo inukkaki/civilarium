@@ -1,6 +1,8 @@
 #ifndef CIVILARIUM_MATH_VECTOR_H_
 #define CIVILARIUM_MATH_VECTOR_H_
 
+#include <random>
+
 namespace civilarium::math::vector {
 
 struct Vector2D {
@@ -41,6 +43,8 @@ double Dot(const Vector2D& v);
 double Dot(const Vector2D& lhs, const Vector2D& rhs);
 
 double CrossZ(const Vector2D& lhs, const Vector2D& rhs);
+
+Vector2D GetRandomUnitVector(std::mt19937& rng);
 
 }  // namespace civilarium::math::vector
 

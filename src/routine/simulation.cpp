@@ -10,9 +10,11 @@
 
 #include "field/cell.h"
 #include "field/field.h"
+#include "field/terrain.h"
 #include "graphics/texture.h"
 #include "interface/keyboard.h"
 #include "interface/mouse.h"
+#include "math/arithmetic.h"
 #include "routine/event.h"
 #include "system/config.h"
 #include "time/framerate.h"
@@ -23,9 +25,11 @@ namespace impl {
 
 namespace cell = civilarium::field::cell;
 namespace field = civilarium::field::field;
+namespace terrain = civilarium::field::terrain;
 namespace texture = civilarium::graphics::texture;
 namespace kbd = civilarium::interface::keyboard;
 namespace mouse = civilarium::interface::mouse;
+namespace a = civilarium::math::arithmetic;
 namespace event = civilarium::routine::event;
 namespace config = civilarium::system::config;
 namespace framerate = civilarium::time::framerate;
@@ -36,13 +40,13 @@ void Simulate(SDL_Window* window, SDL_Renderer* renderer)
 {
     // DEBUG
 
-    // Field
-    int fs = 4;   // Field scale
-    int fbw = 4;  // Field base width
-    int fbh = 2;  // Field base height
-    int fw = fs*fbw;
-    int fh = fs*fbh;
-    impl::field::Field field(fs, fbw, fbh);
+    // Field & terrain
+    int f_rows = impl::field::kFieldDefaultRows;
+    int f_cols = impl::field::kFieldDefaultCols;
+    impl::field::Field field(f_rows, f_cols);
+
+    impl::terrain::PlatePool plate_pool;
+    plate_pool.GeneratePlates(15, field, 0);
 
     // Texture
     impl::texture::Texture texture_main(renderer);
@@ -51,11 +55,23 @@ void Simulate(SDL_Window* window, SDL_Renderer* renderer)
     impl::texture::RenderRect rr_main(
         0, 0, impl::config::kWindowWidth, impl::config::kWindowHeight);
 
-    int texf_w = 2*fw + 1;
-    int texf_h = 2*fh;
+    int texf_w = 2*f_cols + 1;
+    int texf_h = 2*f_rows;
     impl::texture::Texture texture_f(renderer);
     texture_f.CreateTexture(texf_w, texf_h);
     impl::texture::RenderRect rr_f(0, 0, texf_w, texf_h);
+
+    auto cell2color = [&field, &plate_pool](const impl::cell::Cell& cell)
+        -> std::tuple<uint8_t, uint8_t, uint8_t, uint8_t>
+    {
+        //return field.CalcCellColorByRowCol(cell);
+        return field.CalcCellColorByPlateId(cell, plate_pool.plates());
+    };
+    field.Render(texture_f, cell2color);
+
+    impl::texture::Texture texture_plates(renderer);
+    texture_plates.CreateTexture(texf_w, texf_h);
+    plate_pool.RenderPlatesInfo(texture_plates);
 
     // Interfaces
     impl::kbd::Keyboard kbd;
@@ -63,12 +79,6 @@ void Simulate(SDL_Window* window, SDL_Renderer* renderer)
 
     int row = 0;
     int col = 0;
-
-    auto cell2color = [&field](const impl::cell::Cell& cell)
-        -> std::tuple<uint8_t, uint8_t, uint8_t, uint8_t>
-    {
-        return field.CalcCellColorByRowCol(cell);
-    };
 
     // Frame rate
     impl::framerate::FrameRateAdjuster fra(impl::config::GetFrameRate());
@@ -89,14 +99,14 @@ void Simulate(SDL_Window* window, SDL_Renderer* renderer)
         if (kbd.Presses(impl::kbd::KeyCode::kA)) { --col; }
         if (kbd.Presses(impl::kbd::KeyCode::kD)) { ++col; }
         if (kbd.Presses(impl::kbd::KeyCode::kS)) { ++row; }
-        row = (fh + (row % fh)) % fh;
-        col = (fw + (col % fw)) % fw;
+        row = impl::a::Wrap(row, 0, f_rows);
+        col = impl::a::Wrap(col, 0, f_cols);
 
-        //field.Render(texture_f, cell2color);
-        field.RenderCellInfo(texture_f, row, col);
+        //field.RenderCellInfo(texture_f, row, col);
 
         // Render
-        texture_f.Render(texture_main, rr_f, 10.0, 5.0);
+        texture_f.Render(texture_main, rr_f, 0.0, 0.0);
+        texture_plates.Render(texture_main, rr_f, 0.0, 0.0);
 
         // Update the window
         texture_main.Render(nullptr, rr_main, 0.0, 0.0);
@@ -108,10 +118,10 @@ void Simulate(SDL_Window* window, SDL_Renderer* renderer)
 
         // Frame rate
         if (frm.MeasureFrameRate(measured_frame_rate)) {
-            std::cout
+            /*std::cout
                 << "FPS: "
                 << std::fixed << std::setprecision(3) << measured_frame_rate
-                << std::endl;
+                << std::endl;*/
         }
         fra.Adjust();
     }

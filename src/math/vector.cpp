@@ -1,14 +1,16 @@
 #include "math/vector.h"
 
 #include <cmath>
+#include <numbers>
+#include <random>
 
-#include "math/epsilon.h"
+#include "math/arithmetic.h"
 
 namespace civilarium::math::vector {
 
 namespace impl {
 
-namespace epsilon = civilarium::math::epsilon;
+namespace a = civilarium::math::arithmetic;
 
 }  // namespace impl
 
@@ -31,13 +33,13 @@ double Vector2D::Length() const
 
 bool Vector2D::ParallelTo(const Vector2D& other) const
 {
-    return impl::epsilon::EqualsZero(CrossZ(*this, other));
+    return impl::a::EqualsZero(CrossZ(*this, other));
 }
 
 void Vector2D::FlushToZero()
 {
-    if (impl::epsilon::EqualsZero(x)) { x = 0.0; }
-    if (impl::epsilon::EqualsZero(y)) { y = 0.0; }
+    if (impl::a::EqualsZero(x)) { x = 0.0; }
+    if (impl::a::EqualsZero(y)) { y = 0.0; }
 }
 
 Vector2D& Vector2D::operator=(const Vector2D& rhs)
@@ -130,6 +132,14 @@ double Dot(const Vector2D& lhs, const Vector2D& rhs)
 double CrossZ(const Vector2D& lhs, const Vector2D& rhs)
 {
     return lhs.x*rhs.y - lhs.y*rhs.x;
+}
+
+Vector2D GetRandomUnitVector(std::mt19937& rng)
+{
+    std::uniform_real_distribution<double> angle_dist(
+        0.0, 2.0*std::numbers::pi);
+    double angle = angle_dist(rng);  // rad
+    return Vector2D(std::cos(angle), std::sin(angle));
 }
 
 }  // namespace civilarium::math::vector

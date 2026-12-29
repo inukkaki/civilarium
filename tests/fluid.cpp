@@ -10,7 +10,7 @@
 #include "graphics/texture.h"
 #include "interface/keyboard.h"
 #include "interface/mouse.h"
-#include "math/epsilon.h"
+#include "math/arithmetic.h"
 #include "math/vector.h"
 #include "routine/event.h"
 #include "system/assert.h"
@@ -26,7 +26,7 @@ namespace impl {
 namespace texture = civilarium::graphics::texture;
 namespace kbd = civilarium::interface::keyboard;
 namespace mouse = civilarium::interface::mouse;
-namespace epsilon = civilarium::math::epsilon;
+namespace arithmetic = civilarium::math::arithmetic;
 namespace vector = civilarium::math::vector;
 namespace event = civilarium::routine::event;
 namespace launch = civilarium::system::launch;
@@ -94,7 +94,7 @@ public:
             for (int i = 1; i < h_ - 1; ++i) {
                 int offset = i % 2;
                 for (int j = 1 + offset; j < w_ - 1; j += 2) {
-                    if (impl::epsilon::EqualsZero(s_[i][j])) {
+                    if (impl::arithmetic::EqualsZero(s_[i][j])) {
                         continue;
                     }
 
@@ -103,7 +103,7 @@ public:
                     double sx1 = s_[i][j + 1];
                     double sy1 = s_[i + 1][j];
                     double s = sy0 + sx0 + sx1 + sy1;
-                    if (impl::epsilon::EqualsZero(s)) {
+                    if (impl::arithmetic::EqualsZero(s)) {
                         continue;
                     }
 
@@ -124,7 +124,7 @@ public:
             for (int i = 1; i < h_ - 1; ++i) {
                 int offset = (i + 1) % 2;
                 for (int j = 1 + offset; j < w_ - 1; j += 2) {
-                    if (impl::epsilon::EqualsZero(s_[i][j])) {
+                    if (impl::arithmetic::EqualsZero(s_[i][j])) {
                         continue;
                     }
 
@@ -133,7 +133,7 @@ public:
                     double sx1 = s_[i][j + 1];
                     double sy1 = s_[i + 1][j];
                     double s = sy0 + sx0 + sx1 + sy1;
-                    if (impl::epsilon::EqualsZero(s)) {
+                    if (impl::arithmetic::EqualsZero(s)) {
                         continue;
                     }
 
@@ -190,8 +190,8 @@ public:
         for (int i = 1; i < h_ - 1; ++i) {
             for (int j = 1; j < w_ - 1; ++j) {
                 // vv
-                if (!impl::epsilon::EqualsZero(s_[i][j])
-                        && !impl::epsilon::EqualsZero(s_[i][j - 1])) {
+                if (!impl::arithmetic::EqualsZero(s_[i][j])
+                        && !impl::arithmetic::EqualsZero(s_[i][j - 1])) {
                     double x = j*l_;
                     double y = i*l_ + l2;
                     double vv = vv_[i][j];
@@ -213,8 +213,8 @@ public:
                 }
 
                 // vh
-                if (!impl::epsilon::EqualsZero(s_[i][j])
-                        && !impl::epsilon::EqualsZero(s_[i - 1][j])) {
+                if (!impl::arithmetic::EqualsZero(s_[i][j])
+                        && !impl::arithmetic::EqualsZero(s_[i - 1][j])) {
                     double x = j*l_ + l2;
                     double y = i*l_;
                     double vv = AverageVv(i, j);
@@ -249,8 +249,8 @@ public:
 
         for (int i = 1; i < h_ - 1; ++i) {
             for (int j = 1; j < w_ - 1; ++j) {
-                if (!impl::epsilon::EqualsZero(s_[i][j])
-                        && !impl::epsilon::EqualsZero(s_[i][j - 1])) {
+                if (!impl::arithmetic::EqualsZero(s_[i][j])
+                        && !impl::arithmetic::EqualsZero(s_[i][j - 1])) {
                     double x = j*l_ + l2;
                     double y = i*l_ + l2;
                     double vv = (vv_[i][j] + vv_[i][j + 1])/2;

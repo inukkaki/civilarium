@@ -7,13 +7,15 @@ add_executable(civilarium
 
     field/cell.cpp
     field/field.cpp
+    field/plate.cpp
+    field/terrain.cpp
 
     graphics/texture.cpp
 
     interface/keyboard.cpp
     interface/mouse.cpp
 
-    math/epsilon.cpp
+    math/arithmetic.cpp
     math/vector.cpp
 
     routine/event.cpp

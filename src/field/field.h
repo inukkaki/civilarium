@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "field/cell.h"
+#include "field/plate.h"
 #include "graphics/texture.h"
 
 namespace civilarium::field::field {
@@ -14,23 +15,34 @@ namespace civilarium::field::field {
 namespace impl {
 
 namespace cell = civilarium::field::cell;
+namespace plate = civilarium::field::plate;
 namespace texture = civilarium::graphics::texture;
 
 }  // namespace impl
 
+inline constexpr int kFieldDefaultRows = 129;
+inline constexpr int kFieldDefaultCols = 256;
+
 class Field {
 public:
-    Field(int scale, int base_width, int base_height)
-        : scale_(scale), w_(scale*base_width), h_(scale*base_height)
+    Field(int rows, int cols)
+        : rows_(rows), cols_(cols),
+        world_width_(impl::cell::CalcWorldPositionX(0, cols_)),
+        world_height_(impl::cell::CalcWorldPositionY(rows_))
     {
         InitCells();
     }
+
+    int rows() const { return rows_; }
+    int cols() const { return cols_; }
+
+    double world_width() const { return world_width_; }
+    double world_height() const { return world_height_; }
 
     impl::cell::Cell& GetCell(int row, int col);
     const impl::cell::Cell& GetCell(int row, int col) const;
 
     void InitCells();
-    void SetNeighborhoodOfCells();
 
     void Render(
         const impl::texture::Texture& target,
@@ -43,13 +55,21 @@ public:
 
     std::tuple<uint8_t, uint8_t, uint8_t, uint8_t>
         CalcCellColorByRowCol(const impl::cell::Cell& cell) const;
+    std::tuple<uint8_t, uint8_t, uint8_t, uint8_t>
+        CalcCellColorByPlateId(
+            const impl::cell::Cell& cell,
+            const std::vector<impl::plate::Plate>& plates) const;
 
 private:
-    int scale_;
-    int w_;      // Num of cell columns
-    int h_;      // Num of cell rows
+    int rows_;  // Num of cell rows
+    int cols_;  // Num of cell columns
 
     std::vector<impl::cell::Cell> cells_;
+
+    double world_width_;   // Width (world) / cell
+    double world_height_;  // Height (world) / cell
+
+    void SetNeighborhoodOfCells();
 };
 
 }  // namespace civilarium::field::field
