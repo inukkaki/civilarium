@@ -29,7 +29,7 @@ impl::cell::Cell& Field::GetCell(int row, int col)
 {
     INUK_ASSERT((0 <= row) && (row < rows_));
     INUK_ASSERT((0 <= col) && (col < cols_));
-    int i = cols_*row + col;
+    int i = impl::cell::CalcCellIndex(row, col, cols_);
     INUK_ASSERT((0 <= i) && (static_cast<std::size_t>(i) < cells_.size()));
     return cells_[i];
 }
@@ -38,7 +38,7 @@ const impl::cell::Cell& Field::GetCell(int row, int col) const
 {
     INUK_ASSERT((0 <= row) && (row < rows_));
     INUK_ASSERT((0 <= col) && (col < cols_));
-    int i = cols_*row + col;
+    int i = impl::cell::CalcCellIndex(row, col, cols_);
     INUK_ASSERT((0 <= i) && (static_cast<std::size_t>(i) < cells_.size()));
     return cells_[i];
 }

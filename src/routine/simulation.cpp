@@ -46,7 +46,9 @@ void Simulate(SDL_Window* window, SDL_Renderer* renderer)
     impl::field::Field field(f_rows, f_cols);
 
     impl::terrain::PlatePool plate_pool;
-    plate_pool.GeneratePlates(15, field, 0);
+    plate_pool.GeneratePlates(impl::terrain::kDefaultNPlates, field, 0);
+    plate_pool.DetectBoundaries(
+        field, impl::terrain::kDefaultPlateBoundaryThreshold);
 
     // Texture
     impl::texture::Texture texture_main(renderer);
@@ -55,8 +57,8 @@ void Simulate(SDL_Window* window, SDL_Renderer* renderer)
     impl::texture::RenderRect rr_main(
         0, 0, impl::config::kWindowWidth, impl::config::kWindowHeight);
 
-    int texf_w = 2*f_cols + 1;
-    int texf_h = 2*f_rows;
+    int texf_w = 2*(2*f_cols + 1);
+    int texf_h = 2*2*f_rows;
     impl::texture::Texture texture_f(renderer);
     texture_f.CreateTexture(texf_w, texf_h);
     impl::texture::RenderRect rr_f(0, 0, texf_w, texf_h);
@@ -67,11 +69,12 @@ void Simulate(SDL_Window* window, SDL_Renderer* renderer)
         //return field.CalcCellColorByRowCol(cell);
         return field.CalcCellColorByPlateId(cell, plate_pool.plates());
     };
-    field.Render(texture_f, cell2color);
+    //field.Render(texture_f, cell2color);
 
     impl::texture::Texture texture_plates(renderer);
     texture_plates.CreateTexture(texf_w, texf_h);
-    plate_pool.RenderPlatesInfo(texture_plates);
+    //plate_pool.RenderPlatesInfo(texture_plates);
+    plate_pool.RenderPlatesInfo(texture_plates, field);
 
     // Interfaces
     impl::kbd::Keyboard kbd;
@@ -92,7 +95,8 @@ void Simulate(SDL_Window* window, SDL_Renderer* renderer)
         quits = impl::event::HandleEvents(kbd, mouse);
 
         // Clear the main texture
-        texture_main.Clear(0x1f, 0x3f, 0x6f, 0xff);
+        //texture_main.Clear(0x1f, 0x3f, 0x6f, 0xff);
+        texture_main.Clear(0x00, 0x00, 0x00, 0xff);
 
         // DEBUG
         if (kbd.Presses(impl::kbd::KeyCode::kW)) { --row; }

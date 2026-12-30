@@ -52,17 +52,39 @@ std::pair<int, int> CalcCellRowCol(double x, double y)
     return { row, col };
 }
 
+int CalcCellIndex(int row, int col, int cols)
+{
+    return cols*row + col;
+}
+
+int Cell::CalcIndex(int cols) const
+{
+    return cols*row + col;
+}
+
 void Cell::Render(
     const impl::texture::Texture& target,
     const std::function<
         std::tuple<uint8_t, uint8_t, uint8_t, uint8_t>(const Cell&)>&
         cell2rgba) const
 {
-    double x = 2.0*col + (row % 2);
-    double y = 2.0*row;
+    double x = 2.0*(2.0*col + (row % 2));
+    double y = 4.0*row;
     const auto [r, g, b, a] = cell2rgba(*this);
     target.SetDrawColor(r, g, b, a);
-    target.FillRect(x, y, 2.0, 2.0);
+    target.FillRect(x, y, 4.0, 4.0);
+}
+
+impl::vector::Vector2D CalcRelativePos(
+    const Cell& cell_1, const Cell& cell_2, double world_width)
+{
+    impl::vector::Vector2D r_rel = cell_2.r - cell_1.r;
+    if (world_width/2 < r_rel.x) {
+        r_rel.x -= world_width;
+    } else if (r_rel.x < -world_width/2) {
+        r_rel.x += world_width;
+    }
+    return r_rel;
 }
 
 double CalcDistance(

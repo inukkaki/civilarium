@@ -18,6 +18,8 @@ struct Vector2D {
 
     double Length() const;
 
+    Vector2D Normal() const;
+
     bool ParallelTo(const Vector2D& other) const;
 
     void FlushToZero();

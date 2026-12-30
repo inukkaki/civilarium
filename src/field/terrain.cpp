@@ -16,6 +16,7 @@
 #include "graphics/texture.h"
 #include "math/arithmetic.h"
 #include "math/vector.h"
+#include "system/assert.h"
 
 namespace civilarium::field::terrain {
 
@@ -200,7 +201,7 @@ void SplitFieldIntoPlates(
     for (const impl::plate::Plate& plate : plates) {
         int row = plate.row;
         int col = plate.col;
-        int index = cols*row + col;
+        int index = impl::cell::CalcCellIndex(row, col, cols);
 
         ds[index] = 0.0;
         plate_ids[index] = plate.id;
@@ -220,7 +221,7 @@ void SplitFieldIntoPlates(
         int col = index % cols;
         impl::cell::Cell& cell = field.GetCell(row, col);
         for (impl::cell::Cell& neighbor : cell.neighborhood) {
-            int index_next = cols*neighbor.row + neighbor.col;
+            int index_next = neighbor.CalcIndex(cols);
             double d_next = d + costs[index_next];
 
             if (d_next < ds[index_next]) {
@@ -236,7 +237,7 @@ void SplitFieldIntoPlates(
     for (int i = 0; i < rows; ++i) {
         for (int j = 0; j < cols; ++j) {
             impl::cell::Cell& cell = field.GetCell(i, j);
-            int index = cols*i + j;
+            int index = cell.CalcIndex(cols);
             cell.plate_id = plate_ids[index];
         }
     }
@@ -263,20 +264,146 @@ void PlatePool::GeneratePlates(
 
     // Split the field into plates
     SplitFieldIntoPlates(field, plates_, rng);
+
+    // Apply velocity to the plates (DEBUG)
+    {
+        std::uniform_real_distribution<double> speed_dist(0.01, 0.05);
+        for (auto& plate : plates_) {
+            double speed = speed_dist(rng);  // cell s-1
+            impl::vector::Vector2D angle = (
+                impl::vector::GetRandomUnitVector(rng));
+            plate.v = speed*angle;
+        }
+    }
 }
 
-void PlatePool::RenderPlatesInfo(const impl::texture::Texture& target) const
+namespace {
+
+impl::plate::BoundaryType ClassifyBoundaryType(
+    double v_rel_n, const impl::vector::Vector2D& v_rel, double threshold)
+{
+    impl::plate::BoundaryType type = impl::plate::BoundaryType::kInactive;
+    double ratio = v_rel_n/v_rel.Length();
+    if (ratio < -threshold) {
+        type = impl::plate::BoundaryType::kConvergent;
+    } else if (threshold < ratio) {
+        type = impl::plate::BoundaryType::kDivergent;
+    } else {
+        type = impl::plate::BoundaryType::kTransform;
+    }
+    return type;
+}
+
+}  // namespace
+
+void PlatePool::DetectBoundaries(
+    const impl::field::Field& field, double threshold)
+{
+    INUK_ASSERT(threshold > 0.0);
+    boundaries_.clear();
+
+    int rows = field.rows();
+    int cols = field.cols();
+    for (int i = 0; i < rows; ++i) {
+        for (int j = 0; j < cols; ++j) {
+            const impl::cell::Cell& cell_1 = field.GetCell(i, j);
+            int index_1 = cell_1.CalcIndex(cols);
+
+            // Detect boundaries
+            for (const impl::cell::Cell& cell_2 : cell_1.neighborhood) {
+                if (cell_1.plate_id == cell_2.plate_id) { continue; }
+                int index_2 = cell_2.CalcIndex(cols);
+
+                // Prevent duplicate detections
+                if (index_1 >= index_2) { continue; }
+
+                // Classify the boundary type
+                const impl::plate::Plate& plate_1 = plates_[cell_1.plate_id];
+                const impl::plate::Plate& plate_2 = plates_[cell_2.plate_id];
+                impl::vector::Vector2D v_rel = plate_2.v - plate_1.v;
+                    // cell s-1
+
+                impl::vector::Vector2D n = impl::cell::CalcRelativePos(
+                    cell_1, cell_2, field.world_width()).Normal();
+
+                double v_rel_n = impl::vector::Dot(v_rel, n);  // cell s-1
+                double v_rel_t = (v_rel - v_rel_n*n).Length();
+                    // (abs) / cell s-1
+
+                impl::plate::BoundaryType type = ClassifyBoundaryType(
+                    v_rel_n, v_rel, threshold);
+
+                // Register a boundary
+                impl::plate::PlateBoundary boundary(
+                    plate_1.id, plate_2.id, cell_1.row, cell_1.col, cell_2.row,
+                    cell_2.col, n, v_rel_n, v_rel_t, type);
+                boundaries_.push_back(boundary);
+            }
+        }
+    }
+}
+
+namespace {
+
+void DrawVectorAdjusted(
+    const impl::texture::Texture& target, const impl::vector::Vector2D& v,
+    const impl::vector::Vector2D& offset)
+{
+    impl::vector::Vector2D v_adjusted(4*v.x, 8/std::sqrt(3)*v.y);
+    impl::vector::Vector2D offset_adjusted(
+        4*(offset.x + 0.5), 4*(2/std::sqrt(3)*offset.y + 0.5));
+    target.DrawVector(v_adjusted, offset_adjusted);
+}
+
+constexpr double kRenderPlateVelocityScale = 100.0;
+
+}  // namespace
+
+void PlatePool::RenderPlatesInfo(
+    const impl::texture::Texture& target,
+    const impl::field::Field& field) const
 {
     target.Clear(0x00, 0x00, 0x00, 0x00);
+
+    // Render plates
     for (const auto& plate : plates_) {
-        impl::cell::Cell center_cell(plate.row, plate.col);
-        center_cell.Render(
+        // Render the seed cell
+        impl::cell::Cell seed_cell(plate.row, plate.col);
+        seed_cell.Render(
             target,
             [](const impl::cell::Cell& _)
                 -> std::tuple<uint8_t, uint8_t, uint8_t, uint8_t>
             {
                 return { 0x00, 0xff, 0x00, 0xff };
             });
+
+        // Render the velocy
+        target.SetDrawColor(0xff, 0xff, 0x00, 0xff);
+        DrawVectorAdjusted(target, kRenderPlateVelocityScale*plate.v, plate.r);
+    }
+
+    // Render boundaries
+    for (const auto& boundary : boundaries_) {
+        const impl::cell::Cell& cell_1 = field.GetCell(
+            boundary.row_1, boundary.col_1);
+        switch (boundary.type) {
+        case impl::plate::BoundaryType::kConvergent:
+            target.SetDrawColor(0xff, 0x00, 0x00, 0xff);
+            break;
+        case impl::plate::BoundaryType::kDivergent:
+            target.SetDrawColor(0x00, 0x00, 0xff, 0xff);
+            break;
+        case impl::plate::BoundaryType::kTransform:
+            target.SetDrawColor(0x00, 0xff, 0x00, 0xff);
+            break;
+        case impl::plate::BoundaryType::kInactive:
+            target.SetDrawColor(0xff, 0xff, 0xff, 0xff);
+            break;
+        default:
+            target.SetDrawColor(0xff, 0x00, 0xff, 0xff);
+            break;
+        }
+        DrawVectorAdjusted(target, boundary.n, cell_1.r);
     }
 }
 

@@ -5,7 +5,7 @@ namespace civilarium::system::config {
 
 inline constexpr char kTitle[] = "Civilarium";
 
-inline constexpr float kDefaultWindowScale = 2.0f;
+inline constexpr float kDefaultWindowScale = 1.0f;
 
 inline constexpr int kWindowWidth = 1026;
 inline constexpr int kWindowHeight = 514;

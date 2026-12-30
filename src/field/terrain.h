@@ -18,10 +18,14 @@ namespace texture = civilarium::graphics::texture;
 
 }  // namespace impl
 
-inline constexpr double kDefaultPlateRDistMin = 50.0;
+inline constexpr int kDefaultNPlates = 15;
+
+inline constexpr double kDefaultPlateRDistMin = 40.0;
 inline constexpr double kMinimumPlateRDistMin = 12.0;
 
 inline constexpr double kPlateComplexity = 100.0;
+
+inline constexpr double kDefaultPlateBoundaryThreshold = 0.2;
 
 class PlatePool {
 public:
@@ -32,11 +36,15 @@ public:
     void GeneratePlates(
         int n_plates, impl::field::Field& field,
         std::mt19937::result_type seed);
+    void DetectBoundaries(const impl::field::Field& field, double threshold);
 
-    void RenderPlatesInfo(const impl::texture::Texture& target) const;
+    void RenderPlatesInfo(
+        const impl::texture::Texture& target,
+        const impl::field::Field& field) const;
 
 private:
     std::vector<impl::plate::Plate> plates_;
+    std::vector<impl::plate::PlateBoundary> boundaries_;
 };
 
 }  // namespace civilarium::field::terrain

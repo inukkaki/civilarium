@@ -31,6 +31,11 @@ double Vector2D::Length() const
     return std::sqrt(x*x + y*y);
 }
 
+Vector2D Vector2D::Normal() const
+{
+    return *this/Length();
+}
+
 bool Vector2D::ParallelTo(const Vector2D& other) const
 {
     return impl::a::EqualsZero(CrossZ(*this, other));

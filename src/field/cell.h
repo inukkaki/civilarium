@@ -27,6 +27,8 @@ int CalcCellRow(double y);
 int CalcCellCol(double x, int row);
 std::pair<int, int> CalcCellRowCol(double x, double y);
 
+int CalcCellIndex(int row, int col, int cols);
+
 struct Cell {
     int row;
     int col;
@@ -40,12 +42,17 @@ struct Cell {
     Cell(int row, int col)
         : row(row), col(col), r(CalcWorldPosition(row, col)), plate_id(-1) {}
 
+    int CalcIndex(int cols) const;
+
     void Render(
         const impl::texture::Texture& target,
         const std::function<
             std::tuple<uint8_t, uint8_t, uint8_t, uint8_t>(const Cell&)>&
             cell2rgba) const;
 };
+
+impl::vector::Vector2D CalcRelativePos(
+    const Cell& cell_1, const Cell& cell_2, double world_width);
 
 double CalcDistance(
     const impl::vector::Vector2D& v1, const impl::vector::Vector2D& v2,
