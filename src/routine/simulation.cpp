@@ -45,10 +45,13 @@ void Simulate(SDL_Window* window, SDL_Renderer* renderer)
     int f_cols = impl::field::kFieldDefaultCols;
     impl::field::Field field(f_rows, f_cols);
 
+    std::uint32_t seed = 0;
     impl::terrain::PlatePool plate_pool;
-    plate_pool.GeneratePlates(impl::terrain::kDefaultNPlates, field, 0);
+    plate_pool.GeneratePlates(impl::terrain::kDefaultNPlates, field, seed);
     plate_pool.DetectBoundaries(
         field, impl::terrain::kDefaultPlateBoundaryThreshold);
+    plate_pool.GenerateCrusts(
+        field, seed, 8, 4, 8, impl::terrain::kDefaultContinentalFraction);
 
     // Texture
     impl::texture::Texture texture_main(renderer);
@@ -67,13 +70,14 @@ void Simulate(SDL_Window* window, SDL_Renderer* renderer)
         -> std::tuple<uint8_t, uint8_t, uint8_t, uint8_t>
     {
         //return field.CalcCellColorByRowCol(cell);
-        return field.CalcCellColorByPlateId(cell, plate_pool.plates());
+        //return field.CalcCellColorByPlateId(cell, plate_pool.plates());
+        return field.CalcCellColorByCrustType(cell);
+        //return field.CalcCellColorByContinentalness(cell);
     };
-    //field.Render(texture_f, cell2color);
+    field.Render(texture_f, cell2color);
 
     impl::texture::Texture texture_plates(renderer);
     texture_plates.CreateTexture(texf_w, texf_h);
-    //plate_pool.RenderPlatesInfo(texture_plates);
     plate_pool.RenderPlatesInfo(texture_plates, field);
 
     // Interfaces

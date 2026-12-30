@@ -59,6 +59,10 @@ public:
         CalcCellColorByPlateId(
             const impl::cell::Cell& cell,
             const std::vector<impl::plate::Plate>& plates) const;
+    std::tuple<uint8_t, uint8_t, uint8_t, uint8_t>
+        CalcCellColorByCrustType(const impl::cell::Cell& cell) const;
+    std::tuple<uint8_t, uint8_t, uint8_t, uint8_t>
+        CalcCellColorByContinentalness(const impl::cell::Cell& cell) const;
 
 private:
     int rows_;  // Num of cell rows

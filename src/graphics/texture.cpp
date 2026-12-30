@@ -1,10 +1,13 @@
 #include "graphics/texture.h"
 
+#include <algorithm>
 #include <cstdint>
+#include <tuple>
 
 #include "SDL2/SDL.h"
 
 #include "math/vector.h"
+#include "system/assert.h"
 #include "system/modal.h"
 
 namespace civilarium::graphics::texture {
@@ -15,6 +18,43 @@ namespace vector = civilarium::math::vector;
 namespace modal = civilarium::system::modal;
 
 }  // namespace impl
+
+std::tuple<uint8_t, uint8_t, uint8_t, uint8_t> CalcGrayscaleColor(
+    double value, double min, double max)
+{
+    INUK_ASSERT(min < max);
+    double t = std::clamp((value - min)/(max - min), 0.0, 1.0);
+    uint8_t c = static_cast<uint8_t>(255*t);
+    return { c, c, c, 0xff };
+}
+
+std::tuple<uint8_t, uint8_t, uint8_t, uint8_t> CalcJetColor(
+    double value, double min, double max)
+{
+    INUK_ASSERT(min < max);
+    double t = std::clamp((value - min)/(max - min), 0.0, 1.0);
+    uint8_t r = 0u;
+    uint8_t g = 0u;
+    uint8_t b = 255u;
+    if (t < 0.25) {
+        r = 0u;
+        g = static_cast<uint8_t>(255*t/0.25);
+        b = 255u;
+    } else if (t < 0.5) {
+        r = 0u;
+        g = 255u;
+        b = static_cast<uint8_t>(255*(0.5 - t)/0.25);
+    } else if (t < 0.75) {
+        r = static_cast<uint8_t>(255*(t - 0.5)/0.25);
+        g = 255u;
+        b = 0u;
+    } else {
+        r = 255u;
+        g = static_cast<uint8_t>(255*(1.0 - t)/0.25);
+        b = 0u;
+    }
+    return { r, g, b, 0xff };
+}
 
 bool Texture::CreateTexture(int width, int height)
 {

@@ -28,6 +28,12 @@ int CalcCellCol(double x, int row);
 std::pair<int, int> CalcCellRowCol(double x, double y);
 
 int CalcCellIndex(int row, int col, int cols);
+std::pair<int, int> CalcCellRowColFromIndex(int index, int cols);
+
+enum class CrustType : unsigned char {
+    kOceanic,
+    kContinental,
+};
 
 struct Cell {
     int row;
@@ -39,8 +45,14 @@ struct Cell {
 
     int plate_id;
 
+    CrustType crust_type;
+    double crust_thickness;
+    double continentalness;  // [0.0, 1.0]
+
     Cell(int row, int col)
-        : row(row), col(col), r(CalcWorldPosition(row, col)), plate_id(-1) {}
+        : row(row), col(col), r(CalcWorldPosition(row, col)), plate_id(-1),
+          crust_type(CrustType::kOceanic), crust_thickness(0.0),
+          continentalness(0.0) {}
 
     int CalcIndex(int cols) const;
 

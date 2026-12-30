@@ -2,6 +2,7 @@
 #define CIVILARIUM_GRAPHICS_TEXTURE_H_
 
 #include <cstdint>
+#include <tuple>
 
 #include "SDL2/SDL.h"
 
@@ -14,6 +15,11 @@ namespace impl {
 namespace vector = civilarium::math::vector;
 
 }  // namespace impl
+
+std::tuple<uint8_t, uint8_t, uint8_t, uint8_t>
+    CalcGrayscaleColor(double value, double min, double max);
+std::tuple<uint8_t, uint8_t, uint8_t, uint8_t>
+    CalcJetColor(double value, double min, double max);
 
 struct RenderRect {
     int x;

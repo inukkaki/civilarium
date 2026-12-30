@@ -1,7 +1,7 @@
 #ifndef CIVILARIUM_FIELD_TERRAIN_H_
 #define CIVILARIUM_FIELD_TERRAIN_H_
 
-#include <random>
+#include <cstdint>
 #include <vector>
 
 #include "field/field.h"
@@ -18,7 +18,7 @@ namespace texture = civilarium::graphics::texture;
 
 }  // namespace impl
 
-inline constexpr int kDefaultNPlates = 15;
+inline constexpr int kDefaultNPlates = 20;
 
 inline constexpr double kDefaultPlateRDistMin = 40.0;
 inline constexpr double kMinimumPlateRDistMin = 12.0;
@@ -27,6 +27,11 @@ inline constexpr double kPlateComplexity = 100.0;
 
 inline constexpr double kDefaultPlateBoundaryThreshold = 0.2;
 
+inline constexpr double kContinentalCrustThickness = 35.0;
+inline constexpr double kOceanicCrustThickness = 7.0;
+
+inline constexpr double kDefaultContinentalFraction = 0.35;
+
 class PlatePool {
 public:
     PlatePool() {}
@@ -34,9 +39,11 @@ public:
     const std::vector<impl::plate::Plate>& plates() const { return plates_; }
 
     void GeneratePlates(
-        int n_plates, impl::field::Field& field,
-        std::mt19937::result_type seed);
+        int n_plates, impl::field::Field& field, uint32_t seed);
     void DetectBoundaries(const impl::field::Field& field, double threshold);
+    void GenerateCrusts(
+        impl::field::Field& field, uint32_t seed, int grid_x, int grid_y,
+        int n_octaves, double continental_fraction);
 
     void RenderPlatesInfo(
         const impl::texture::Texture& target,

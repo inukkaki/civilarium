@@ -57,6 +57,13 @@ int CalcCellIndex(int row, int col, int cols)
     return cols*row + col;
 }
 
+std::pair<int, int> CalcCellRowColFromIndex(int index, int cols)
+{
+    int row = index/cols;
+    int col = index % cols;
+    return { row, col };
+}
+
 int Cell::CalcIndex(int cols) const
 {
     return cols*row + col;

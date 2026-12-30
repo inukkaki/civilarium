@@ -11,11 +11,6 @@ namespace vector = civilarium::math::vector;
 
 }  // namespace impl
 
-enum class CrustType : unsigned char {
-    kOceanic,
-    kContinental,
-};
-
 struct Plate {
     int id;  // Same as the index in PlatePool
 
@@ -24,8 +19,6 @@ struct Plate {
 
     impl::vector::Vector2D r;  // Position (world) / cell
     impl::vector::Vector2D v;  // Velocity (world) / cell s-1
-
-    CrustType crust_type;
 
     Plate(int id, int row, int col, impl::vector::Vector2D r)
         : id(id), row(row), col(col), r(r) {}

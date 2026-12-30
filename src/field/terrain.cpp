@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <functional>
 #include <limits>
 #include <queue>
@@ -195,7 +196,7 @@ void SplitFieldIntoPlates(
         std::tuple<double, int, int>,
         std::vector<std::tuple<double, int, int>>,
         std::greater<std::tuple<double, int, int>>> queue;
-        // Queue (distance: double, plate ID: int, cell index: int)
+        // (distance: double, plate ID: int, cell index: int)
 
     // Register the seed cell of each plate
     for (const impl::plate::Plate& plate : plates) {
@@ -217,8 +218,8 @@ void SplitFieldIntoPlates(
             continue;
         }
 
-        int row = index/cols;
-        int col = index % cols;
+        const auto [row, col] = (
+            impl::cell::CalcCellRowColFromIndex(index, cols));
         impl::cell::Cell& cell = field.GetCell(row, col);
         for (impl::cell::Cell& neighbor : cell.neighborhood) {
             int index_next = neighbor.CalcIndex(cols);
@@ -246,7 +247,7 @@ void SplitFieldIntoPlates(
 }  // namespace
 
 void PlatePool::GeneratePlates(
-    int n_plates, impl::field::Field& field, std::mt19937::result_type seed)
+    int n_plates, impl::field::Field& field, uint32_t seed)
 {
     std::mt19937 rng(seed);
 
@@ -339,6 +340,145 @@ void PlatePool::DetectBoundaries(
                     cell_2.col, n, v_rel_n, v_rel_t, type);
                 boundaries_.push_back(boundary);
             }
+        }
+    }
+}
+
+namespace {
+
+uint32_t CalcHashNoise(int x, int y, uint32_t seed)
+{
+    uint32_t h = seed;
+    h ^= static_cast<uint32_t>(x)*0x9e3779b9u;
+    h ^= static_cast<uint32_t>(y)*0x85ebca6bu;
+    h ^= h >> 16;
+    h *= 0x7feb352du;
+    h ^= h >> 15;
+    h *= 0x846ca68bu;
+    h ^= h >> 16;
+    return h;
+}
+
+double CalcRandomValue(int x, int y, uint32_t seed)
+{
+    double a = static_cast<double>(CalcHashNoise(x, y, seed));
+    double b = static_cast<double>(std::numeric_limits<uint32_t>::max());
+    return a/b;  // [0.0, 1.0]
+}
+
+double Smoothstep(double t)
+{
+    // Cubic Hermit interpolation
+    INUK_ASSERT((0.0 <= t) && (t <= 1.0));
+    return t*t*(3.0 - 2.0*t);
+}
+
+double Lerp(double a, double b, double t)
+{
+    return a + t*(b - a);
+}
+
+double CalcPeriodicValueNoise(
+    double x, double y, int grid_x, int grid_y, uint32_t seed)
+{
+    double gx = grid_x*x;
+    double gy = grid_y*y;
+    int ix = static_cast<int>(std::floor(gx));
+    int iy = static_cast<int>(std::floor(gy));
+    double fx = Smoothstep(gx - static_cast<double>(ix));
+    double fy = Smoothstep(gy - static_cast<double>(iy));
+
+    int x0 = impl::a::Wrap(ix, 0, grid_x);
+    int y0 = iy;
+    int x1 = impl::a::Wrap(ix + 1, 0, grid_x);
+    int y1 = iy + 1;
+
+    double v00 = CalcRandomValue(x0, y0, seed);
+    double v01 = CalcRandomValue(x0, y1, seed);
+    double v10 = CalcRandomValue(x1, y0, seed);
+    double v11 = CalcRandomValue(x1, y1, seed);
+
+    double a = Lerp(v00, v10, fx);
+    double b = Lerp(v01, v11, fx);
+    return Lerp(a, b, fy);  // [0.0, 1.0]
+}
+
+double CalcFractalNoise(
+    double x, double y, int initial_grid_x, int initial_grid_y, int n_octaves,
+    uint32_t seed)
+{
+    // Fractal Brownian motion (FBM)
+    double result = 0.0;
+    int grid_x = initial_grid_x;
+    int grid_y = initial_grid_y;
+    double amplitude = 1.0;
+    double total_amplitude = 0.0;
+    for (int octave = 0; octave < n_octaves; ++octave) {
+        double noise = CalcPeriodicValueNoise(
+            x, y, grid_x, grid_y, seed + 1000*octave);
+        result += amplitude*noise;
+        total_amplitude += amplitude;
+
+        grid_x *= 2;
+        grid_y *= 2;
+        amplitude /= 2;
+    }
+    return result/total_amplitude;  // [0.0, 1.0]
+}
+
+}  // namespace
+
+void PlatePool::GenerateCrusts(
+    impl::field::Field& field, uint32_t seed, int grid_x, int grid_y,
+    int n_octaves, double continental_fraction)
+{
+    std::vector<std::pair<double, int>> samples;
+        // (continentalness: double, index: int)
+
+    int rows = field.rows();
+    int cols = field.cols();
+
+    // Calculate the continentalness of cells
+    for (int i = 0; i < field.rows(); ++i) {
+        for (int j = 0; j < field.cols(); ++j) {
+            impl::cell::Cell& cell = field.GetCell(i, j);
+
+            double x = cell.r.x/field.world_width();
+            double y = cell.r.y/field.world_height();
+            double value = CalcFractalNoise(
+                x, y, grid_x, grid_y, n_octaves, seed);
+
+            cell.continentalness = value;
+
+            int index = impl::cell::CalcCellIndex(i, j, cols);
+            samples.push_back({ value, index });
+        }
+    }
+
+    // Assign crust type to
+    std::sort(
+        samples.begin(),
+        samples.end(),
+        [](const std::pair<double, int>& a, const std::pair<double, int>& b) {
+            return a.first > b.first;
+        });
+    int n_continental_cells = static_cast<int>(
+        std::round(continental_fraction*rows*cols));
+
+    for (int i = 0; i < samples.size(); ++i) {
+        int index = samples[i].second;
+        const auto [row, col] = (
+            impl::cell::CalcCellRowColFromIndex(index, cols));
+        impl::cell::Cell& cell = field.GetCell(row, col);
+
+        if (i < n_continental_cells) {
+            // Continental
+            cell.crust_type = impl::cell::CrustType::kContinental;
+            cell.crust_thickness = kContinentalCrustThickness;
+        } else {
+            // Oceanic
+            cell.crust_type = impl::cell::CrustType::kOceanic;
+            cell.crust_thickness = kOceanicCrustThickness;
         }
     }
 }
