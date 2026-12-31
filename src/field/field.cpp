@@ -155,6 +155,23 @@ std::tuple<uint8_t, uint8_t, uint8_t, uint8_t>
 }
 
 std::tuple<uint8_t, uint8_t, uint8_t, uint8_t>
+    Field::CalcCellColorByCrustTypeGray(const impl::cell::Cell& cell) const
+{
+    uint8_t c = 0xff;
+    switch (cell.crust_type) {
+    case impl::cell::CrustType::kOceanic:
+        c = 0x00;
+        break;
+    case impl::cell::CrustType::kContinental:
+        c = 0x7f;
+        break;
+    default:
+        break;
+    }
+    return { c, c, c, 0xff };
+}
+
+std::tuple<uint8_t, uint8_t, uint8_t, uint8_t>
     Field::CalcCellColorByContinentalness(const impl::cell::Cell& cell) const
 {
     return impl::texture::CalcGrayscaleColor(cell.continentalness, 0.0, 1.0);

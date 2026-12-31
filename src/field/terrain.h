@@ -2,6 +2,8 @@
 #define CIVILARIUM_FIELD_TERRAIN_H_
 
 #include <cstdint>
+#include <functional>
+#include <tuple>
 #include <vector>
 
 #include "field/field.h"
@@ -27,8 +29,8 @@ inline constexpr double kPlateComplexity = 100.0;
 
 inline constexpr double kDefaultPlateBoundaryThreshold = 0.2;
 
-inline constexpr double kContinentalCrustThickness = 35.0;
-inline constexpr double kOceanicCrustThickness = 7.0;
+inline constexpr double kContinentalCrustThickness = 35.0;  // km
+inline constexpr double kOceanicCrustThickness = 7.0;       // km
 
 inline constexpr double kDefaultContinentalFraction = 0.35;
 
@@ -40,14 +42,25 @@ public:
 
     void GeneratePlates(
         int n_plates, impl::field::Field& field, uint32_t seed);
-    void DetectBoundaries(const impl::field::Field& field, double threshold);
     void GenerateCrusts(
         impl::field::Field& field, uint32_t seed, int grid_x, int grid_y,
         int n_octaves, double continental_fraction);
+    void DetectBoundaries(const impl::field::Field& field, double threshold);
 
     void RenderPlatesInfo(
         const impl::texture::Texture& target,
-        const impl::field::Field& field) const;
+        const impl::field::Field& field,
+        const std::function<
+            std::tuple<uint8_t, uint8_t, uint8_t, uint8_t>(
+                const impl::plate::PlateBoundary&)>&
+            boundary2rgba) const;
+
+    std::tuple<uint8_t, uint8_t, uint8_t, uint8_t>
+        CalcBoundaryColorByType(
+            const impl::plate::PlateBoundary& boundary) const;
+    std::tuple<uint8_t, uint8_t, uint8_t, uint8_t>
+        CalcBoundaryColorByFeature(
+            const impl::plate::PlateBoundary& boundary) const;
 
 private:
     std::vector<impl::plate::Plate> plates_;

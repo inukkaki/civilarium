@@ -280,72 +280,6 @@ void PlatePool::GeneratePlates(
 
 namespace {
 
-impl::plate::BoundaryType ClassifyBoundaryType(
-    double v_rel_n, const impl::vector::Vector2D& v_rel, double threshold)
-{
-    impl::plate::BoundaryType type = impl::plate::BoundaryType::kInactive;
-    double ratio = v_rel_n/v_rel.Length();
-    if (ratio < -threshold) {
-        type = impl::plate::BoundaryType::kConvergent;
-    } else if (threshold < ratio) {
-        type = impl::plate::BoundaryType::kDivergent;
-    } else {
-        type = impl::plate::BoundaryType::kTransform;
-    }
-    return type;
-}
-
-}  // namespace
-
-void PlatePool::DetectBoundaries(
-    const impl::field::Field& field, double threshold)
-{
-    INUK_ASSERT(threshold > 0.0);
-    boundaries_.clear();
-
-    int rows = field.rows();
-    int cols = field.cols();
-    for (int i = 0; i < rows; ++i) {
-        for (int j = 0; j < cols; ++j) {
-            const impl::cell::Cell& cell_1 = field.GetCell(i, j);
-            int index_1 = cell_1.CalcIndex(cols);
-
-            // Detect boundaries
-            for (const impl::cell::Cell& cell_2 : cell_1.neighborhood) {
-                if (cell_1.plate_id == cell_2.plate_id) { continue; }
-                int index_2 = cell_2.CalcIndex(cols);
-
-                // Prevent duplicate detections
-                if (index_1 >= index_2) { continue; }
-
-                // Classify the boundary type
-                const impl::plate::Plate& plate_1 = plates_[cell_1.plate_id];
-                const impl::plate::Plate& plate_2 = plates_[cell_2.plate_id];
-                impl::vector::Vector2D v_rel = plate_2.v - plate_1.v;
-                    // cell s-1
-
-                impl::vector::Vector2D n = impl::cell::CalcRelativePos(
-                    cell_1, cell_2, field.world_width()).Normal();
-
-                double v_rel_n = impl::vector::Dot(v_rel, n);  // cell s-1
-                double v_rel_t = (v_rel - v_rel_n*n).Length();
-                    // (abs) / cell s-1
-
-                impl::plate::BoundaryType type = ClassifyBoundaryType(
-                    v_rel_n, v_rel, threshold);
-
-                // Register a boundary
-                impl::plate::PlateBoundary boundary(
-                    plate_1.id, plate_2.id, cell_1.row, cell_1.col, cell_2.row,
-                    cell_2.col, n, v_rel_n, v_rel_t, type);
-                boundaries_.push_back(boundary);
-            }
-        }
-    }
-}
-
-namespace {
-
 uint32_t CalcHashNoise(int x, int y, uint32_t seed)
 {
     uint32_t h = seed;
@@ -485,6 +419,111 @@ void PlatePool::GenerateCrusts(
 
 namespace {
 
+impl::plate::BoundaryType ClassifyBoundaryType(
+    double v_rel_n, const impl::vector::Vector2D& v_rel, double threshold)
+{
+    impl::plate::BoundaryType type = impl::plate::BoundaryType::kInactive;
+    double ratio = v_rel_n/v_rel.Length();
+    if (ratio < -threshold) {
+        type = impl::plate::BoundaryType::kConvergent;
+    } else if (threshold < ratio) {
+        type = impl::plate::BoundaryType::kDivergent;
+    } else {
+        type = impl::plate::BoundaryType::kTransform;
+    }
+    return type;
+}
+
+impl::plate::BoundaryFeature ClassifyBoundaryFeature(
+    impl::plate::BoundaryType boundary_type,
+    impl::cell::CrustType crust_type_1, impl::cell::CrustType crust_type_2)
+{
+    using CrType = impl::cell::CrustType;
+    using BdType = impl::plate::BoundaryType;
+    using BdFeat = impl::plate::BoundaryFeature;
+
+    BdFeat feature = BdFeat::kInactive;
+    switch (boundary_type) {
+    case BdType::kConvergent:
+        if ((crust_type_1 == CrType::kOceanic)
+                && (crust_type_2 == CrType::kOceanic)) {
+            feature = BdFeat::kOceanicOceanicSubduction;
+        } else if (crust_type_1 != crust_type_2) {
+            feature = BdFeat::kOceanicContinentalSubduction;
+        } else {
+            feature = BdFeat::kContinentalContinentalCollision;
+        }
+        break;
+    case BdType::kDivergent:
+        if ((crust_type_1 == CrType::kOceanic)
+                && (crust_type_2 == CrType::kOceanic)) {
+            feature = BdFeat::kMidOceanRidge;
+        } else {
+            feature = BdFeat::kContinentalRift;
+        }
+        break;
+    case BdType::kTransform:
+        feature = BdFeat::kTransformFault;
+        break;
+    default:
+        break;
+    }
+    return feature;
+}
+
+}  // namespace
+
+void PlatePool::DetectBoundaries(
+    const impl::field::Field& field, double threshold)
+{
+    INUK_ASSERT(threshold > 0.0);
+    boundaries_.clear();
+
+    int rows = field.rows();
+    int cols = field.cols();
+    for (int i = 0; i < rows; ++i) {
+        for (int j = 0; j < cols; ++j) {
+            const impl::cell::Cell& cell_1 = field.GetCell(i, j);
+            int index_1 = cell_1.CalcIndex(cols);
+
+            // Detect boundaries
+            for (const impl::cell::Cell& cell_2 : cell_1.neighborhood) {
+                if (cell_1.plate_id == cell_2.plate_id) { continue; }
+                int index_2 = cell_2.CalcIndex(cols);
+
+                // Prevent duplicate detections
+                if (index_1 >= index_2) { continue; }
+
+                // Classify the boundary type
+                const impl::plate::Plate& plate_1 = plates_[cell_1.plate_id];
+                const impl::plate::Plate& plate_2 = plates_[cell_2.plate_id];
+                impl::vector::Vector2D v_rel = plate_2.v - plate_1.v;
+                    // cell s-1
+
+                impl::vector::Vector2D n = impl::cell::CalcRelativePos(
+                    cell_1, cell_2, field.world_width()).Normal();
+
+                double v_rel_n = impl::vector::Dot(v_rel, n);  // cell s-1
+                double v_rel_t = (v_rel - v_rel_n*n).Length();
+                    // (abs) / cell s-1
+
+                impl::plate::BoundaryType type = ClassifyBoundaryType(
+                    v_rel_n, v_rel, threshold);
+                impl::plate::BoundaryFeature feature = ClassifyBoundaryFeature(
+                    type, cell_1.crust_type, cell_2.crust_type);
+
+                // Register a boundary
+                impl::plate::PlateBoundary boundary(
+                    plate_1.id, plate_2.id, cell_1.row, cell_1.col, cell_2.row,
+                    cell_2.col, n, v_rel_n, v_rel_t, type, feature);
+                boundaries_.push_back(boundary);
+            }
+        }
+    }
+}
+
+namespace {
+
 void DrawVectorAdjusted(
     const impl::texture::Texture& target, const impl::vector::Vector2D& v,
     const impl::vector::Vector2D& offset)
@@ -501,7 +540,11 @@ constexpr double kRenderPlateVelocityScale = 100.0;
 
 void PlatePool::RenderPlatesInfo(
     const impl::texture::Texture& target,
-    const impl::field::Field& field) const
+    const impl::field::Field& field,
+    const std::function<
+        std::tuple<uint8_t, uint8_t, uint8_t, uint8_t>(
+            const impl::plate::PlateBoundary&)>&
+        boundary2rgba) const
 {
     target.Clear(0x00, 0x00, 0x00, 0x00);
 
@@ -524,27 +567,91 @@ void PlatePool::RenderPlatesInfo(
 
     // Render boundaries
     for (const auto& boundary : boundaries_) {
+        const auto [r, g, b, a] = boundary2rgba(boundary);
+        target.SetDrawColor(r, g, b, a);
+
         const impl::cell::Cell& cell_1 = field.GetCell(
             boundary.row_1, boundary.col_1);
-        switch (boundary.type) {
-        case impl::plate::BoundaryType::kConvergent:
-            target.SetDrawColor(0xff, 0x00, 0x00, 0xff);
-            break;
-        case impl::plate::BoundaryType::kDivergent:
-            target.SetDrawColor(0x00, 0x00, 0xff, 0xff);
-            break;
-        case impl::plate::BoundaryType::kTransform:
-            target.SetDrawColor(0x00, 0xff, 0x00, 0xff);
-            break;
-        case impl::plate::BoundaryType::kInactive:
-            target.SetDrawColor(0xff, 0xff, 0xff, 0xff);
-            break;
-        default:
-            target.SetDrawColor(0xff, 0x00, 0xff, 0xff);
-            break;
-        }
         DrawVectorAdjusted(target, boundary.n, cell_1.r);
     }
+}
+
+std::tuple<uint8_t, uint8_t, uint8_t, uint8_t>
+    PlatePool::CalcBoundaryColorByType(
+        const impl::plate::PlateBoundary& boundary) const
+{
+    uint8_t r = 0xff;
+    uint8_t g = 0x00;
+    uint8_t b = 0xff;
+    switch (boundary.type) {
+    case impl::plate::BoundaryType::kConvergent:
+        r = 0xff;
+        g = 0x00;
+        b = 0x00;
+        break;
+    case impl::plate::BoundaryType::kDivergent:
+        r = 0x00;
+        g = 0x00;
+        b = 0xff;
+        break;
+    case impl::plate::BoundaryType::kTransform:
+        r = 0x00;
+        g = 0xff;
+        b = 0x00;
+        break;
+    case impl::plate::BoundaryType::kInactive:
+        r = 0xff;
+        g = 0xff;
+        b = 0xff;
+        break;
+    default:
+        break;
+    }
+    return { r, g, b, 0xff };
+}
+
+std::tuple<uint8_t, uint8_t, uint8_t, uint8_t>
+    PlatePool::CalcBoundaryColorByFeature(
+        const impl::plate::PlateBoundary& boundary) const
+{
+    uint8_t r = 0x00;
+    uint8_t g = 0x00;
+    uint8_t b = 0x00;
+    switch (boundary.feature) {
+    case impl::plate::BoundaryFeature::kOceanicOceanicSubduction:
+        r = 0xff;
+        g = 0x00;
+        b = 0xff;
+        break;
+    case impl::plate::BoundaryFeature::kOceanicContinentalSubduction:
+        r = 0xff;
+        g = 0x00;
+        b = 0x00;
+        break;
+    case impl::plate::BoundaryFeature::kContinentalContinentalCollision:
+        r = 0xff;
+        g = 0xff;
+        b = 0x00;
+        break;
+    case impl::plate::BoundaryFeature::kMidOceanRidge:
+        r = 0x00;
+        g = 0x00;
+        b = 0xff;
+        break;
+    case impl::plate::BoundaryFeature::kContinentalRift:
+        r = 0x00;
+        g = 0xff;
+        b = 0xff;
+        break;
+    case impl::plate::BoundaryFeature::kTransformFault:
+        r = 0x00;
+        g = 0xff;
+        b = 0x00;
+        break;
+    default:
+        break;
+    }
+    return { r, g, b, 0xff };
 }
 
 }  // namespace civilarium::field::terrain

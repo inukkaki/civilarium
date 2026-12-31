@@ -10,6 +10,7 @@
 
 #include "field/cell.h"
 #include "field/field.h"
+#include "field/plate.h"
 #include "field/terrain.h"
 #include "graphics/texture.h"
 #include "interface/keyboard.h"
@@ -25,6 +26,7 @@ namespace impl {
 
 namespace cell = civilarium::field::cell;
 namespace field = civilarium::field::field;
+namespace plate = civilarium::field::plate;
 namespace terrain = civilarium::field::terrain;
 namespace texture = civilarium::graphics::texture;
 namespace kbd = civilarium::interface::keyboard;
@@ -45,13 +47,13 @@ void Simulate(SDL_Window* window, SDL_Renderer* renderer)
     int f_cols = impl::field::kFieldDefaultCols;
     impl::field::Field field(f_rows, f_cols);
 
-    std::uint32_t seed = 0;
+    std::uint32_t seed = 0u;
     impl::terrain::PlatePool plate_pool;
     plate_pool.GeneratePlates(impl::terrain::kDefaultNPlates, field, seed);
-    plate_pool.DetectBoundaries(
-        field, impl::terrain::kDefaultPlateBoundaryThreshold);
     plate_pool.GenerateCrusts(
         field, seed, 8, 4, 8, impl::terrain::kDefaultContinentalFraction);
+    plate_pool.DetectBoundaries(
+        field, impl::terrain::kDefaultPlateBoundaryThreshold);
 
     // Texture
     impl::texture::Texture texture_main(renderer);
@@ -71,14 +73,22 @@ void Simulate(SDL_Window* window, SDL_Renderer* renderer)
     {
         //return field.CalcCellColorByRowCol(cell);
         //return field.CalcCellColorByPlateId(cell, plate_pool.plates());
-        return field.CalcCellColorByCrustType(cell);
+        //return field.CalcCellColorByCrustType(cell);
+        return field.CalcCellColorByCrustTypeGray(cell);
         //return field.CalcCellColorByContinentalness(cell);
     };
     field.Render(texture_f, cell2color);
 
     impl::texture::Texture texture_plates(renderer);
     texture_plates.CreateTexture(texf_w, texf_h);
-    plate_pool.RenderPlatesInfo(texture_plates, field);
+
+    auto boundary2color = [&plate_pool](const impl::plate::PlateBoundary& boundary)
+        -> std::tuple<uint8_t, uint8_t, uint8_t, uint8_t>
+    {
+        //return plate_pool.CalcBoundaryColorByType(boundary);
+        return plate_pool.CalcBoundaryColorByFeature(boundary);
+    };
+    plate_pool.RenderPlatesInfo(texture_plates, field, boundary2color);
 
     // Interfaces
     impl::kbd::Keyboard kbd;

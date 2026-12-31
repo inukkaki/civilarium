@@ -46,13 +46,15 @@ struct Cell {
     int plate_id;
 
     CrustType crust_type;
-    double crust_thickness;
+    double crust_thickness;  // km
     double continentalness;  // [0.0, 1.0]
+
+    double elev;  // Elevation / m
 
     Cell(int row, int col)
         : row(row), col(col), r(CalcWorldPosition(row, col)), plate_id(-1),
           crust_type(CrustType::kOceanic), crust_thickness(0.0),
-          continentalness(0.0) {}
+          continentalness(0.0), elev(0.0) {}
 
     int CalcIndex(int cols) const;
 

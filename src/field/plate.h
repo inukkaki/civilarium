@@ -24,11 +24,21 @@ struct Plate {
         : id(id), row(row), col(col), r(r) {}
 };
 
-enum class BoundaryType {
+enum class BoundaryType : unsigned char {
     kConvergent,
     kDivergent,
     kTransform,
-    kInactive
+    kInactive,
+};
+
+enum class BoundaryFeature : unsigned char {
+    kOceanicOceanicSubduction,
+    kOceanicContinentalSubduction,
+    kContinentalContinentalCollision,
+    kMidOceanRidge,
+    kContinentalRift,
+    kTransformFault,
+    kInactive,
 };
 
 struct PlateBoundary {
@@ -50,10 +60,12 @@ struct PlateBoundary {
     PlateBoundary(
         int plate_id_1, int plate_id_2, int row_1, int col_1, int row_2,
         int col_2, const impl::vector::Vector2D& n, double v_rel_n,
-        double v_rel_t, BoundaryType type)
+        double v_rel_t, BoundaryType type, BoundaryFeature feature)
         : plate_id_1(plate_id_1), plate_id_2(plate_id_2), row_1(row_1),
           col_1(col_1), row_2(row_2), col_2(col_2), n(n), v_rel_n(v_rel_n),
-          v_rel_t(v_rel_t), type(type) {}
+          v_rel_t(v_rel_t), type(type), feature(feature) {}
+
+    BoundaryFeature feature;
 };
 
 }  // namespace civilarium::field::plate
