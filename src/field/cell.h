@@ -1,20 +1,15 @@
 #ifndef CIVILARIUM_FIELD_CELL_H_
 #define CIVILARIUM_FIELD_CELL_H_
 
-#include <cstdint>
-#include <functional>
-#include <tuple>
 #include <utility>
 #include <vector>
 
-#include "graphics/texture.h"
 #include "math/vector.h"
 
 namespace civilarium::field::cell {
 
 namespace impl {
 
-namespace texture = civilarium::graphics::texture;
 namespace vector = civilarium::math::vector;
 
 }  // namespace impl
@@ -57,12 +52,6 @@ struct Cell {
           continentalness(0.0), elev(0.0) {}
 
     int CalcIndex(int cols) const;
-
-    void Render(
-        const impl::texture::Texture& target,
-        const std::function<
-            std::tuple<uint8_t, uint8_t, uint8_t, uint8_t>(const Cell&)>&
-            cell2rgba) const;
 };
 
 impl::vector::Vector2D CalcRelativePos(

@@ -7,8 +7,8 @@ inline constexpr char kTitle[] = "Civilarium";
 
 inline constexpr float kDefaultWindowScale = 1.0f;
 
-inline constexpr int kWindowWidth = 1026;
-inline constexpr int kWindowHeight = 514 + 240;  // DEBUG
+inline constexpr int kWindowWidth = 1026 + 250;  // DEBUG
+inline constexpr int kWindowHeight = 514 + 250;  // DEBUG
 
 float GetWindowScale();
 void SetWindowScale(float window_scale);

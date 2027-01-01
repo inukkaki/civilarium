@@ -8,6 +8,7 @@ add_executable(civilarium
     field/cell.cpp
     field/field.cpp
     field/plate.cpp
+    field/render.cpp
     field/terrain.cpp
 
     graphics/texture.cpp

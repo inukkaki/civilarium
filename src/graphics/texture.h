@@ -34,13 +34,47 @@ struct RenderRect {
         : x(x), y(y), w(w), h(h), offset_x(0), offset_y(0) {}
     RenderRect(int x, int y, int w, int h, int offset_x, int offset_y)
         : x(x), y(y), w(w), h(h), offset_x(offset_x), offset_y(offset_y) {}
+    RenderRect(const RenderRect&) = default;
+    RenderRect& operator=(const RenderRect&) = default;
 };
 
 class Texture {
 public:
     explicit Texture(SDL_Renderer* renderer)
         : renderer_(renderer), texture_(nullptr), w_(0), h_(0) {}
+
+    Texture(const Texture&) = delete;
+    Texture& operator=(const Texture&) = delete;
+
+    Texture(Texture&& other) noexcept
+        : renderer_(other.renderer_), texture_(other.texture_), w_(other.w_),
+          h_(other.h_)
+    {
+        other.texture_ = nullptr;
+        other.w_ = 0;
+        other.h_ = 0;
+    }
+    Texture& operator=(Texture&& other) noexcept
+    {
+        if (this != &other) {
+            FreeTexture();
+
+            renderer_ = other.renderer_;
+            texture_ = other.texture_;
+            w_ = other.w_;
+            h_ = other.h_;
+
+            other.texture_ = nullptr;
+            other.w_ = 0;
+            other.h_ = 0;
+        }
+        return *this;
+    }
+
     ~Texture() { FreeTexture(); }
+
+    int w() const { return w_; }
+    int h() const { return h_; }
 
     bool CreateTexture(int width, int height);
     void FreeTexture();

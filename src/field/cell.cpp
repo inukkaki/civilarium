@@ -2,19 +2,14 @@
 
 #include <algorithm>
 #include <cmath>
-#include <cstdint>
-#include <functional>
-#include <tuple>
 #include <utility>
 
-#include "graphics/texture.h"
 #include "math/vector.h"
 
 namespace civilarium::field::cell {
 
 namespace impl {
 
-namespace texture = civilarium::graphics::texture;
 namespace vector = civilarium::math::vector;
 
 }  // namespace impl
@@ -67,19 +62,6 @@ std::pair<int, int> CalcCellRowColFromIndex(int index, int cols)
 int Cell::CalcIndex(int cols) const
 {
     return cols*row + col;
-}
-
-void Cell::Render(
-    const impl::texture::Texture& target,
-    const std::function<
-        std::tuple<uint8_t, uint8_t, uint8_t, uint8_t>(const Cell&)>&
-        cell2rgba) const
-{
-    double x = 2.0*(2.0*col + (row % 2));
-    double y = 4.0*row;
-    const auto [r, g, b, a] = cell2rgba(*this);
-    target.SetDrawColor(r, g, b, a);
-    target.FillRect(x, y, 4.0, 4.0);
 }
 
 impl::vector::Vector2D CalcRelativePos(

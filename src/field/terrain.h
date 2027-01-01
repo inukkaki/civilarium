@@ -2,14 +2,11 @@
 #define CIVILARIUM_FIELD_TERRAIN_H_
 
 #include <cstdint>
-#include <functional>
-#include <tuple>
 #include <vector>
 
 #include "field/cell.h"
 #include "field/field.h"
 #include "field/plate.h"
-#include "graphics/texture.h"
 
 namespace civilarium::field::terrain {
 
@@ -18,7 +15,6 @@ namespace impl {
 namespace cell = civilarium::field::cell;
 namespace field = civilarium::field::field;
 namespace plate = civilarium::field::plate;
-namespace texture = civilarium::graphics::texture;
 
 }  // namespace impl
 
@@ -41,6 +37,10 @@ public:
     PlatePool() {}
 
     const std::vector<impl::plate::Plate>& plates() const { return plates_; }
+    const std::vector<impl::plate::PlateBoundary>& boundaries() const
+    {
+        return boundaries_;
+    }
 
     impl::plate::Plate& GetPlate(int id);
     const impl::plate::Plate& GetPlate(int id) const;
@@ -51,25 +51,6 @@ public:
         impl::field::Field& field, uint32_t seed, int grid_x, int grid_y,
         int n_octaves, double continental_fraction);
     void DetectBoundaries(const impl::field::Field& field, double threshold);
-
-    std::tuple<uint8_t, uint8_t, uint8_t, uint8_t>
-        CalcCellColorByPlateId(
-            const impl::cell::Cell& cell, int rows, int cols) const;
-
-    void RenderPlatesInfo(
-        const impl::texture::Texture& target,
-        const impl::field::Field& field,
-        const std::function<
-            std::tuple<uint8_t, uint8_t, uint8_t, uint8_t>(
-                const impl::plate::PlateBoundary&)>&
-            boundary2rgba) const;
-
-    std::tuple<uint8_t, uint8_t, uint8_t, uint8_t>
-        CalcBoundaryColorByType(
-            const impl::plate::PlateBoundary& boundary) const;
-    std::tuple<uint8_t, uint8_t, uint8_t, uint8_t>
-        CalcBoundaryColorByFeature(
-            const impl::plate::PlateBoundary& boundary) const;
 
 private:
     std::vector<impl::plate::Plate> plates_;

@@ -3,7 +3,6 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
-#include <functional>
 #include <limits>
 #include <queue>
 #include <random>
@@ -14,7 +13,6 @@
 #include "field/cell.h"
 #include "field/field.h"
 #include "field/plate.h"
-#include "graphics/texture.h"
 #include "math/arithmetic.h"
 #include "math/vector.h"
 #include "system/assert.h"
@@ -26,7 +24,6 @@ namespace impl {
 namespace cell = civilarium::field::cell;
 namespace field = civilarium::field::field;
 namespace plate = civilarium::field::plate;
-namespace texture = civilarium::graphics::texture;
 namespace a = civilarium::math::arithmetic;
 namespace vector = civilarium::math::vector;
 
@@ -538,152 +535,6 @@ void PlatePool::DetectBoundaries(
             }
         }
     }
-}
-
-std::tuple<uint8_t, uint8_t, uint8_t, uint8_t>
-    PlatePool::CalcCellColorByPlateId(
-        const impl::cell::Cell& cell, int rows, int cols) const
-{
-    std::tuple<uint8_t, uint8_t, uint8_t, uint8_t> color = {
-        0x00, 0x00, 0x00, 0xff
-    };
-    const impl::plate::Plate& plate = GetPlate(cell.plate_id);
-    uint8_t g = static_cast<uint8_t>(255.0*plate.col/cols);
-    uint8_t b = static_cast<uint8_t>(255.0*plate.row/rows);
-    color = { 0xff, g, b, 0xff };
-    return color;
-}
-
-namespace {
-
-void DrawVectorAdjusted(
-    const impl::texture::Texture& target, const impl::vector::Vector2D& v,
-    const impl::vector::Vector2D& offset)
-{
-    impl::vector::Vector2D v_adjusted(4*v.x, 8/std::sqrt(3)*v.y);
-    impl::vector::Vector2D offset_adjusted(
-        4*(offset.x + 0.5), 4*(2/std::sqrt(3)*offset.y + 0.5));
-    target.DrawVector(v_adjusted, offset_adjusted);
-}
-
-constexpr double kRenderPlateVelocityScale = 100.0;
-
-}  // namespace
-
-void PlatePool::RenderPlatesInfo(
-    const impl::texture::Texture& target,
-    const impl::field::Field& field,
-    const std::function<
-        std::tuple<uint8_t, uint8_t, uint8_t, uint8_t>(
-            const impl::plate::PlateBoundary&)>&
-        boundary2rgba) const
-{
-    target.Clear(0x00, 0x00, 0x00, 0x00);
-
-    // Render plates
-    for (const auto& plate : plates_) {
-        // Render the seed cell
-        impl::cell::Cell seed_cell(plate.row, plate.col);
-        seed_cell.Render(
-            target,
-            [](const impl::cell::Cell& _)
-                -> std::tuple<uint8_t, uint8_t, uint8_t, uint8_t>
-            {
-                return { 0x00, 0xff, 0x00, 0xff };
-            });
-
-        // Render the velocy
-        target.SetDrawColor(0xff, 0xff, 0x00, 0xff);
-        DrawVectorAdjusted(target, kRenderPlateVelocityScale*plate.v, plate.r);
-    }
-
-    // Render boundaries
-    for (const auto& boundary : boundaries_) {
-        const auto [r, g, b, a] = boundary2rgba(boundary);
-        target.SetDrawColor(r, g, b, a);
-
-        const impl::cell::Cell& cell_1 = field.GetCell(
-            boundary.row_1, boundary.col_1);
-        DrawVectorAdjusted(target, boundary.n, cell_1.r);
-    }
-}
-
-std::tuple<uint8_t, uint8_t, uint8_t, uint8_t>
-    PlatePool::CalcBoundaryColorByType(
-        const impl::plate::PlateBoundary& boundary) const
-{
-    uint8_t r = 0xff;
-    uint8_t g = 0x00;
-    uint8_t b = 0xff;
-    switch (boundary.type) {
-    case impl::plate::BoundaryType::kConvergent:
-        r = 0xff;
-        g = 0x00;
-        b = 0x00;
-        break;
-    case impl::plate::BoundaryType::kDivergent:
-        r = 0x00;
-        g = 0x00;
-        b = 0xff;
-        break;
-    case impl::plate::BoundaryType::kTransform:
-        r = 0x00;
-        g = 0xff;
-        b = 0x00;
-        break;
-    case impl::plate::BoundaryType::kInactive:
-        r = 0xff;
-        g = 0xff;
-        b = 0xff;
-        break;
-    default:
-        break;
-    }
-    return { r, g, b, 0xff };
-}
-
-std::tuple<uint8_t, uint8_t, uint8_t, uint8_t>
-    PlatePool::CalcBoundaryColorByFeature(
-        const impl::plate::PlateBoundary& boundary) const
-{
-    uint8_t r = 0x00;
-    uint8_t g = 0x00;
-    uint8_t b = 0x00;
-    switch (boundary.feature) {
-    case impl::plate::BoundaryFeature::kOceanicOceanicSubduction:
-        r = 0xff;
-        g = 0x00;
-        b = 0xff;
-        break;
-    case impl::plate::BoundaryFeature::kOceanicContinentalSubduction:
-        r = 0xff;
-        g = 0x00;
-        b = 0x00;
-        break;
-    case impl::plate::BoundaryFeature::kContinentalContinentalCollision:
-        r = 0xff;
-        g = 0xff;
-        b = 0x00;
-        break;
-    case impl::plate::BoundaryFeature::kMidOceanRidge:
-        r = 0x00;
-        g = 0x00;
-        b = 0xff;
-        break;
-    case impl::plate::BoundaryFeature::kContinentalRift:
-        r = 0x00;
-        g = 0xff;
-        b = 0xff;
-        break;
-    case impl::plate::BoundaryFeature::kTransformFault:
-        r = 0x00;
-        g = 0xff;
-        b = 0x00;
-        break;
-    default:
-        break;
-    }
-    return { r, g, b, 0xff };
 }
 
 void TerrainGenerator::GenerateBaseElevation(

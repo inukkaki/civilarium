@@ -1,14 +1,10 @@
 #ifndef CIVILARIUM_FIELD_FIELD_H_
 #define CIVILARIUM_FIELD_FIELD_H_
 
-#include <cstdint>
-#include <functional>
-#include <tuple>
 #include <vector>
 
 #include "field/cell.h"
 #include "field/plate.h"
-#include "graphics/texture.h"
 
 namespace civilarium::field::field {
 
@@ -16,7 +12,6 @@ namespace impl {
 
 namespace cell = civilarium::field::cell;
 namespace plate = civilarium::field::plate;
-namespace texture = civilarium::graphics::texture;
 
 }  // namespace impl
 
@@ -45,29 +40,6 @@ public:
     const impl::cell::Cell& GetCell(int row, int col) const;
 
     void InitCells();
-
-    void Render(
-        const impl::texture::Texture& target,
-        const std::function<
-            std::tuple<uint8_t, uint8_t, uint8_t, uint8_t>(
-                const impl::cell::Cell&)>&
-            cell2rgba) const;
-    void RenderCellInfo(
-        const impl::texture::Texture& target, int row, int col) const;
-
-    std::tuple<uint8_t, uint8_t, uint8_t, uint8_t>
-        CalcCellColorByRowCol(const impl::cell::Cell& cell) const;
-    std::tuple<uint8_t, uint8_t, uint8_t, uint8_t>
-        CalcCellColorByCrustType(const impl::cell::Cell& cell) const;
-    std::tuple<uint8_t, uint8_t, uint8_t, uint8_t>
-        CalcCellColorByCrustTypeGray(const impl::cell::Cell& cell) const;
-    std::tuple<uint8_t, uint8_t, uint8_t, uint8_t>
-        CalcCellColorByContinentalness(const impl::cell::Cell& cell) const;
-    std::tuple<uint8_t, uint8_t, uint8_t, uint8_t>
-        CalcCellColorByElev(const impl::cell::Cell& cell) const;
-
-    void RenderElevationProfileByRow(
-        const impl::texture::Texture& target, int row) const;
 
 private:
     int rows_;  // Num of cell rows
