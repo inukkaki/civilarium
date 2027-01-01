@@ -12,8 +12,6 @@
 #include "math/arithmetic.h"
 #include "system/assert.h"
 
-#include <iostream>
-
 namespace civilarium::field::field {
 
 namespace impl {
@@ -114,28 +112,6 @@ std::tuple<uint8_t, uint8_t, uint8_t, uint8_t>
 }
 
 std::tuple<uint8_t, uint8_t, uint8_t, uint8_t>
-    Field::CalcCellColorByPlateId(
-        const impl::cell::Cell& cell,
-        const std::vector<impl::plate::Plate>& plates) const
-{
-    std::tuple<uint8_t, uint8_t, uint8_t, uint8_t> color = {
-        0x00, 0x00, 0x00, 0xff
-    };
-    int plate_id = cell.plate_id;
-    auto it = std::find_if(
-        plates.begin(), plates.end(),
-        [&plate_id](const impl::plate::Plate& plate) {
-            return plate.id == plate_id;
-        });
-    if (it != plates.end()) {
-        uint8_t g = static_cast<uint8_t>(255.0*it->col/cols_);
-        uint8_t b = static_cast<uint8_t>(255.0*it->row/rows_);
-        color = { 0xff, g, b, 0xff };
-    }
-    return color;
-}
-
-std::tuple<uint8_t, uint8_t, uint8_t, uint8_t>
     Field::CalcCellColorByCrustType(const impl::cell::Cell& cell) const
 {
     std::tuple<uint8_t, uint8_t, uint8_t, uint8_t> color = {
@@ -175,6 +151,66 @@ std::tuple<uint8_t, uint8_t, uint8_t, uint8_t>
     Field::CalcCellColorByContinentalness(const impl::cell::Cell& cell) const
 {
     return impl::texture::CalcGrayscaleColor(cell.continentalness, 0.0, 1.0);
+}
+
+namespace {
+
+constexpr double kRenderMinElev = -8000.0;  // m
+constexpr double kRenderMaxElev = 4000.0;   // m
+
+}  // namespace
+
+std::tuple<uint8_t, uint8_t, uint8_t, uint8_t>
+    Field::CalcCellColorByElev(const impl::cell::Cell& cell) const
+{
+    std::tuple<uint8_t, uint8_t, uint8_t, uint8_t> color = {
+        0x00, 0x00, 0x00, 0xff
+    };
+    double level = std::clamp(cell.elev, kRenderMinElev, kRenderMaxElev);
+    if (cell.elev < kSeaLevel) {
+        level = std::floor(level/1000.0);
+        level -= 8.0;
+        color = impl::texture::CalcGrayscaleColor(level, -16.0, 16.0);
+    } else {
+        level = std::floor(level/500.0);
+        color = impl::texture::CalcGrayscaleColor(level, -8.0, 8.0);
+    }
+    return color;
+}
+
+namespace {
+
+void RenderElevationProfile(
+    const impl::texture::Texture& target, int index, const impl::cell::Cell& cell)
+{
+    double x = 4.0*index;
+
+    // Sea level
+    {
+        double y = std::floor((kSeaLevel - kRenderMinElev)/50.0);
+        target.SetDrawColor(0x00, 0x00, 0xff, 0xff);
+        target.FillRect(x, 239.0 - y, 4.0, y);
+    }
+
+    // Elevation
+    {
+        double y = std::clamp(cell.elev, kRenderMinElev, kRenderMaxElev);
+        y = std::floor((y - kRenderMinElev)/50.0);
+        target.SetDrawColor(0xff, 0xff, 0xff, 0xff);
+        target.FillRect(x, 239.0 - y, 4.0, y);
+    }
+}
+
+}  // namespace
+
+void Field::RenderElevationProfileByRow(
+    const impl::texture::Texture& target, int row) const
+{
+    target.Clear(0x00, 0x00, 0x00, 0x00);
+    for (int col = 0; col < cols_; ++col) {
+        const impl::cell::Cell& cell = GetCell(row, col);
+        RenderElevationProfile(target, col, cell);
+    }
 }
 
 void Field::SetNeighborhoodOfCells()

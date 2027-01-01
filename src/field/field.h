@@ -20,6 +20,8 @@ namespace texture = civilarium::graphics::texture;
 
 }  // namespace impl
 
+inline constexpr double kSeaLevel = 0.0;  // m
+
 inline constexpr int kFieldDefaultRows = 129;
 inline constexpr int kFieldDefaultCols = 256;
 
@@ -56,15 +58,16 @@ public:
     std::tuple<uint8_t, uint8_t, uint8_t, uint8_t>
         CalcCellColorByRowCol(const impl::cell::Cell& cell) const;
     std::tuple<uint8_t, uint8_t, uint8_t, uint8_t>
-        CalcCellColorByPlateId(
-            const impl::cell::Cell& cell,
-            const std::vector<impl::plate::Plate>& plates) const;
-    std::tuple<uint8_t, uint8_t, uint8_t, uint8_t>
         CalcCellColorByCrustType(const impl::cell::Cell& cell) const;
     std::tuple<uint8_t, uint8_t, uint8_t, uint8_t>
         CalcCellColorByCrustTypeGray(const impl::cell::Cell& cell) const;
     std::tuple<uint8_t, uint8_t, uint8_t, uint8_t>
         CalcCellColorByContinentalness(const impl::cell::Cell& cell) const;
+    std::tuple<uint8_t, uint8_t, uint8_t, uint8_t>
+        CalcCellColorByElev(const impl::cell::Cell& cell) const;
+
+    void RenderElevationProfileByRow(
+        const impl::texture::Texture& target, int row) const;
 
 private:
     int rows_;  // Num of cell rows

@@ -32,6 +32,18 @@ namespace vector = civilarium::math::vector;
 
 }  // namespace impl
 
+impl::plate::Plate& PlatePool::GetPlate(int id)
+{
+    INUK_ASSERT((0 <= id) && (id < plates_.size()));
+    return plates_[id];
+}
+
+const impl::plate::Plate& PlatePool::GetPlate(int id) const
+{
+    INUK_ASSERT((0 <= id) && (id < plates_.size()));
+    return plates_[id];
+}
+
 namespace {
 
 constexpr int kNoSample = -1;
@@ -362,10 +374,12 @@ double CalcFractalNoise(
 
 }  // namespace
 
-void PlatePool::GenerateCrusts(
+double PlatePool::GenerateCrusts(
     impl::field::Field& field, uint32_t seed, int grid_x, int grid_y,
     int n_octaves, double continental_fraction)
 {
+    double continentalness_threshold = std::numeric_limits<double>::max();
+
     std::vector<std::pair<double, int>> samples;
         // (continentalness: double, index: int)
 
@@ -409,12 +423,16 @@ void PlatePool::GenerateCrusts(
             // Continental
             cell.crust_type = impl::cell::CrustType::kContinental;
             cell.crust_thickness = kContinentalCrustThickness;
+
+            continentalness_threshold = cell.continentalness;
         } else {
             // Oceanic
             cell.crust_type = impl::cell::CrustType::kOceanic;
             cell.crust_thickness = kOceanicCrustThickness;
         }
     }
+
+    return continentalness_threshold;
 }
 
 namespace {
@@ -495,8 +513,8 @@ void PlatePool::DetectBoundaries(
                 if (index_1 >= index_2) { continue; }
 
                 // Classify the boundary type
-                const impl::plate::Plate& plate_1 = plates_[cell_1.plate_id];
-                const impl::plate::Plate& plate_2 = plates_[cell_2.plate_id];
+                const impl::plate::Plate& plate_1 = GetPlate(cell_1.plate_id);
+                const impl::plate::Plate& plate_2 = GetPlate(cell_2.plate_id);
                 impl::vector::Vector2D v_rel = plate_2.v - plate_1.v;
                     // cell s-1
 
@@ -520,6 +538,20 @@ void PlatePool::DetectBoundaries(
             }
         }
     }
+}
+
+std::tuple<uint8_t, uint8_t, uint8_t, uint8_t>
+    PlatePool::CalcCellColorByPlateId(
+        const impl::cell::Cell& cell, int rows, int cols) const
+{
+    std::tuple<uint8_t, uint8_t, uint8_t, uint8_t> color = {
+        0x00, 0x00, 0x00, 0xff
+    };
+    const impl::plate::Plate& plate = GetPlate(cell.plate_id);
+    uint8_t g = static_cast<uint8_t>(255.0*plate.col/cols);
+    uint8_t b = static_cast<uint8_t>(255.0*plate.row/rows);
+    color = { 0xff, g, b, 0xff };
+    return color;
 }
 
 namespace {
@@ -652,6 +684,35 @@ std::tuple<uint8_t, uint8_t, uint8_t, uint8_t>
         break;
     }
     return { r, g, b, 0xff };
+}
+
+void TerrainGenerator::GenerateBaseElevation(
+    impl::field::Field& field, double continentalness_threshold) const
+{
+    double sl = impl::field::kSeaLevel;
+    double boe = kBaseMinOceanicElev;
+    double bce = kBaseMaxContinentalElev;
+    double ctn_thres = continentalness_threshold;
+
+    for (int i = 0; i < field.rows(); ++i) {
+        for (int j = 0; j < field.cols(); ++j) {
+            impl::cell::Cell& cell = field.GetCell(i, j);
+            double ctn = cell.continentalness;
+
+            switch (cell.crust_type) {
+            case impl::cell::CrustType::kOceanic:
+                cell.elev = boe + (sl - boe)*ctn/ctn_thres;  // m
+                break;
+            case impl::cell::CrustType::kContinental:
+                cell.elev = (
+                    sl + (bce - sl)*(ctn - ctn_thres)/(1.0 - ctn_thres));  // m
+                break;
+            default:
+                cell.elev = 0.0;  // m
+                break;
+            }
+        }
+    }
 }
 
 }  // namespace civilarium::field::terrain

@@ -48,12 +48,16 @@ void Simulate(SDL_Window* window, SDL_Renderer* renderer)
     impl::field::Field field(f_rows, f_cols);
 
     std::uint32_t seed = 0u;
+
     impl::terrain::PlatePool plate_pool;
     plate_pool.GeneratePlates(impl::terrain::kDefaultNPlates, field, seed);
-    plate_pool.GenerateCrusts(
+    double continentalness_threshold = plate_pool.GenerateCrusts(
         field, seed, 8, 4, 8, impl::terrain::kDefaultContinentalFraction);
     plate_pool.DetectBoundaries(
         field, impl::terrain::kDefaultPlateBoundaryThreshold);
+
+    impl::terrain::TerrainGenerator tgen;
+    tgen.GenerateBaseElevation(field, continentalness_threshold);
 
     // Texture
     impl::texture::Texture texture_main(renderer);
@@ -72,12 +76,18 @@ void Simulate(SDL_Window* window, SDL_Renderer* renderer)
         -> std::tuple<uint8_t, uint8_t, uint8_t, uint8_t>
     {
         //return field.CalcCellColorByRowCol(cell);
-        //return field.CalcCellColorByPlateId(cell, plate_pool.plates());
         //return field.CalcCellColorByCrustType(cell);
-        return field.CalcCellColorByCrustTypeGray(cell);
+        //return field.CalcCellColorByCrustTypeGray(cell);
         //return field.CalcCellColorByContinentalness(cell);
+        return field.CalcCellColorByElev(cell);
+        //return plate_pool.CalcCellColorByPlateId(cell, field.rows(), field.cols());
     };
     field.Render(texture_f, cell2color);
+
+    impl::texture::Texture texture_profile(renderer);
+    texture_profile.CreateTexture(texf_w, 240);
+    impl::texture::RenderRect rr_profile(0, 0, texf_w, 240);
+    field.RenderElevationProfileByRow(texture_profile, 50);
 
     impl::texture::Texture texture_plates(renderer);
     texture_plates.CreateTexture(texf_w, texf_h);
@@ -125,6 +135,7 @@ void Simulate(SDL_Window* window, SDL_Renderer* renderer)
         // Render
         texture_f.Render(texture_main, rr_f, 0.0, 0.0);
         texture_plates.Render(texture_main, rr_f, 0.0, 0.0);
+        texture_profile.Render(texture_main, rr_profile, 0.0, texf_h);
 
         // Update the window
         texture_main.Render(nullptr, rr_main, 0.0, 0.0);

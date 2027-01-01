@@ -6,6 +6,7 @@
 #include <tuple>
 #include <vector>
 
+#include "field/cell.h"
 #include "field/field.h"
 #include "field/plate.h"
 #include "graphics/texture.h"
@@ -14,6 +15,7 @@ namespace civilarium::field::terrain {
 
 namespace impl {
 
+namespace cell = civilarium::field::cell;
 namespace field = civilarium::field::field;
 namespace plate = civilarium::field::plate;
 namespace texture = civilarium::graphics::texture;
@@ -40,12 +42,19 @@ public:
 
     const std::vector<impl::plate::Plate>& plates() const { return plates_; }
 
+    impl::plate::Plate& GetPlate(int id);
+    const impl::plate::Plate& GetPlate(int id) const;
+
     void GeneratePlates(
         int n_plates, impl::field::Field& field, uint32_t seed);
-    void GenerateCrusts(
+    double GenerateCrusts(
         impl::field::Field& field, uint32_t seed, int grid_x, int grid_y,
         int n_octaves, double continental_fraction);
     void DetectBoundaries(const impl::field::Field& field, double threshold);
+
+    std::tuple<uint8_t, uint8_t, uint8_t, uint8_t>
+        CalcCellColorByPlateId(
+            const impl::cell::Cell& cell, int rows, int cols) const;
 
     void RenderPlatesInfo(
         const impl::texture::Texture& target,
@@ -65,6 +74,17 @@ public:
 private:
     std::vector<impl::plate::Plate> plates_;
     std::vector<impl::plate::PlateBoundary> boundaries_;
+};
+
+inline constexpr double kBaseMinOceanicElev = -6000.0;     // m
+inline constexpr double kBaseMaxContinentalElev = 1000.0;  // m
+
+class TerrainGenerator {
+public:
+    TerrainGenerator() {}
+
+    void GenerateBaseElevation(
+        impl::field::Field& field, double continentalness_threshold) const;
 };
 
 }  // namespace civilarium::field::terrain
